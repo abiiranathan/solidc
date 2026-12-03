@@ -1,0 +1,5 @@
+<map id="map_set" name="map_set">
+<area shape="rect" id="Node000001" title="Inserts or updates a key&#45;value pair." alt="" coords="166,5,243,33"/>
+<area shape="rect" id="Node000002" href="$map_8c.html#a4cf1c428edbb0680fc8ad2d1668af9df" title="Thread&#45;safe variant of map_set() that locks the whole operation." alt="" coords="5,5,118,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="147,19,118,22,118,17,153,19"/>
+</map>

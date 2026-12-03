@@ -1,0 +1,7 @@
+<map id="csv_reader_free" name="csv_reader_free">
+<area shape="rect" id="Node000001" title="Free memory used by the CsvReader and CsvRow structures." alt="" coords="5,29,131,57"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="38,29,34,20,38,11,49,5,68,3,88,5,100,14,95,14,86,10,68,8,51,10,42,15,39,20,44,29"/>
+<area shape="rect" id="Node000002" href="$arena_8c.html#a4080ee61ac1a0f9e510cb22e1caefbca" title="Releases all arena resources: overflow blocks are offered to the thread&#45;local recycle bin,..." alt="" coords="179,29,293,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="131,41,166,43,160,43,131,46"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="206,28,202,20,205,11,217,5,236,3,256,5,268,14,263,14,254,10,236,8,219,10,209,15,207,20,211,30"/>
+</map>

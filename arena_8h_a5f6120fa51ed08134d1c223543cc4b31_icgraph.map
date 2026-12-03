@@ -1,0 +1,14 @@
+<map id="arena_init" name="arena_init">
+<area shape="rect" id="Node000001" title="Initialises a using caller&#45;provided storage as its first block (no heap allocation,..." alt="" coords="335,81,421,109"/>
+<area shape="poly" id="edge7_Node000001_Node000001" title=" " alt="" coords="401,65,393,62,378,60,364,62,356,66,354,72,357,82,352,80,348,72,352,63,362,57,378,55,395,57,406,66"/>
+<area shape="rect" id="Node000002" href="$arena_8c.html#aa66f5af4670bea6d9fa116e9c9c2ff47" title="Allocates and initialises a heap&#45;backed Arena, claiming the per&#45;thread TLS buffer as the first block ..." alt="" coords="181,81,287,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="317,96,288,98,287,93,322,95"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="256,65,249,62,234,60,219,62,211,66,209,72,213,82,208,80,204,72,207,63,218,57,234,55,251,57,262,66"/>
+<area shape="rect" id="Node000003" href="$csvparser_8c.html#a82242339ca1bcf19b16bb1e6f3e3f7b7" title="Create a new CSV reader associated with a filename." alt="" coords="6,29,132,57"/>
+<area shape="poly" id="edge3_Node000002_Node000003" title=" " alt="" coords="171,77,115,60,115,55,176,75"/>
+<area shape="rect" id="Node000004" href="$flags_8c.html#ac68b5ccdebfad7b95d6430f2372ab2aa" title="Create a new flag parser." alt="" coords="5,81,133,109"/>
+<area shape="poly" id="edge5_Node000002_Node000004" title=" " alt="" coords="163,96,134,98,133,93,168,94"/>
+<area shape="rect" id="Node000005" href="$trie_8c.html#aecd33c5926aa81396769895fda40b427" title=" " alt="" coords="23,133,115,161"/>
+<area shape="poly" id="edge6_Node000002_Node000005" title=" " alt="" coords="176,114,116,135,114,130,171,115"/>
+<area shape="poly" id="edge4_Node000003_Node000003" title=" " alt="" coords="95,15,87,10,69,8,52,10,43,15,41,20,45,28,40,29,35,20,39,11,51,5,69,3,89,5,101,13"/>
+</map>

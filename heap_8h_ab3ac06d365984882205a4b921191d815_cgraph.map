@@ -1,0 +1,5 @@
+<map id="heap_create_from" name="heap_create_from">
+<area shape="rect" id="Node000001" title="Builds a heap from an existing array in O(n) time." alt="" coords="5,5,145,33"/>
+<area shape="rect" id="Node000002" href="$heap_8c.html#a86c1c0826051ae8b1168f902c0139677" title="Creates an empty heap with explicit capacity and ordering." alt="" coords="193,5,317,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="145,17,179,19,174,19,145,22"/>
+</map>

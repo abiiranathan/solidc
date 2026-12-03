@@ -1,0 +1,7 @@
+<map id="socket_type" name="socket_type">
+<area shape="rect" id="Node000001" title="Returns the socket type." alt="" coords="5,29,105,57"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="25,29,21,20,25,11,36,5,55,3,75,5,87,14,82,14,73,10,55,8,38,10,29,15,26,20,31,29"/>
+<area shape="rect" id="Node000002" href="$socket_8c.html#ac3b59ee7aeef07f6a511eff27fbe4c85" title="Reads a socket option." alt="" coords="153,29,292,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="105,41,140,43,134,43,105,46"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="193,28,188,20,192,11,204,5,222,3,242,5,254,14,249,14,241,10,222,8,205,10,196,15,194,20,198,30"/>
+</map>

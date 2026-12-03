@@ -1,0 +1,5 @@
+<map id="heap_create" name="heap_create">
+<area shape="rect" id="Node000001" title="Creates an empty min&#45;heap." alt="" coords="5,5,107,33"/>
+<area shape="rect" id="Node000002" href="$heap_8c.html#a86c1c0826051ae8b1168f902c0139677" title="Creates an empty heap with explicit capacity and ordering." alt="" coords="155,5,279,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="107,17,142,19,136,19,107,22"/>
+</map>

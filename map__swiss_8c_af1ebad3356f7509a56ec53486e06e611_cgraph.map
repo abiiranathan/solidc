@@ -1,0 +1,8 @@
+<map id="swiss_create" name="swiss_create">
+<area shape="rect" id="Node000001" title="Creates a new Swiss&#45;table map." alt="" coords="5,29,111,57"/>
+<area shape="rect" id="Node000002" href="$lock_8c.html#a20db23f8993e4b5b39b9b977f8c6714f" title=" " alt="" coords="159,29,235,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="111,41,146,43,140,43,111,46"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="176,28,172,20,175,11,183,5,197,3,211,5,220,14,215,13,209,10,197,8,185,10,179,14,178,20,180,30"/>
+<area shape="rect" id="Node000003" href="$flags_8c.html#ad718190515dbedaeb705010c349ef2f6" title="Write a name for use inside a Bash double&#45;quoted string, e.g. local flags=&quot;&#45;&#45;name &#45;&#45;name2&quot;." alt="" coords="283,29,344,57"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="235,41,270,43,265,43,236,46"/>
+</map>
