@@ -3,6 +3,9 @@
  * @brief Trie data structure implementation for efficient string storage and retrieval.
  */
 
+#ifndef SOLIDC_TRIE_H
+#define SOLIDC_TRIE_H
+
 #include "arena.h"  // Include the Arena library
 
 #include <stdbool.h>  // for bool type
@@ -105,3 +108,5 @@ bool trie_is_empty(const trie_t* trie);
  */
 const char** trie_autocomplete(const trie_t* trie, const char* prefix, size_t max_suggestions, size_t* out_count,
                                Arena* arena);
+
+#endif /* SOLIDC_TRIE_H */

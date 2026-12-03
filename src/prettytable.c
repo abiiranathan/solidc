@@ -5,6 +5,7 @@
 
 #include "../include/prettytable.h"
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -168,15 +169,34 @@ int prettytable_print(const prettytable_config* config) {
     const prettytable_config* cfg = config;
     const prettytable_style* style = cfg->style ? cfg->style : &PRETTYTABLE_STYLE_BOX;
 
-    // Allocate single block for widths and row data
-    void* block = malloc(sizeof(int) * (size_t)cfg->num_cols + sizeof(char*) * (size_t)cfg->num_cols);
+    // Allocate one block for widths and row data. The pointer array must be
+    // aligned for `const char*`, so round its offset up instead of placing it
+    // immediately after the int array.
+    const size_t cols = (size_t)cfg->num_cols;
+    if (cols > SIZE_MAX / sizeof(int)) {
+        fprintf(stderr, "Table dimensions overflow\n");
+        return -1;
+    }
+    const size_t widths_bytes = cols * sizeof(int);
+    const size_t ptr_align = sizeof(const char*);
+    if (widths_bytes > SIZE_MAX - (ptr_align - 1)) {
+        fprintf(stderr, "Table dimensions overflow\n");
+        return -1;
+    }
+    const size_t row_offset = (widths_bytes + ptr_align - 1) / ptr_align * ptr_align;
+    if (cols > (SIZE_MAX - row_offset) / sizeof(const char*)) {
+        fprintf(stderr, "Table dimensions overflow\n");
+        return -1;
+    }
+
+    void* block = malloc(row_offset + cols * sizeof(const char*));
     if (!block) {
         fprintf(stderr, "Memory allocation failed\n");
         return -1;
     }
 
     int* widths = (int*)block;
-    const char** row_data = (const char**)((char*)block + sizeof(int) * (size_t)cfg->num_cols);
+    const char** row_data = (const char**)((char*)block + row_offset);
 
     // Calculate column widths
     calculate_column_widths(cfg, widths);

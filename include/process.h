@@ -275,7 +275,19 @@ ProcessError pipe_write(PipeHandle* pipe, const void* buffer, size_t size, size_
  * @param[in] pipe Pipe handle to close
  */
 void pipe_close(PipeHandle* pipe);
+
+/**
+ * @brief Closes only the read end of a pipe.
+ * @param pipe Pipe handle to modify.
+ * @return PROCESS_SUCCESS on success; an error code otherwise.
+ */
 ProcessError pipe_close_read_end(PipeHandle* pipe);
+
+/**
+ * @brief Closes only the write end of a pipe.
+ * @param pipe Pipe handle to modify.
+ * @return PROCESS_SUCCESS on success; an error code otherwise.
+ */
 ProcessError pipe_close_write_end(PipeHandle* pipe);
 
 /**

@@ -16,7 +16,7 @@
  * - Operations leverage SSE/NEON intrinsics through simd.h abstraction layer
  * - Unused components are zero-initialized to prevent undefined behavior
  *
- * @author Your Name
+ * @author solidc contributors
  * @date 2025
  */
 

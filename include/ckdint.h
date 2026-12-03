@@ -38,16 +38,37 @@
  * Portable implementations for size_t (unsigned arithmetic).
  */
 
+/**
+ * @brief Adds two size_t values, reporting overflow.
+ * @param r Output receiving the sum (written even on overflow).
+ * @param a First operand.
+ * @param b Second operand.
+ * @return true when the addition overflowed; false otherwise.
+ */
 static inline bool ckd_add(size_t* r, size_t a, size_t b) {
     *r = a + b;
     return *r < a;
 }
 
+/**
+ * @brief Subtracts two size_t values, reporting underflow.
+ * @param r Output receiving the difference (written even on underflow).
+ * @param a Minuend.
+ * @param b Subtrahend.
+ * @return true when the subtraction underflowed; false otherwise.
+ */
 static inline bool ckd_sub(size_t* r, size_t a, size_t b) {
     *r = a - b;
     return *r > a;
 }
 
+/**
+ * @brief Multiplies two size_t values, reporting overflow.
+ * @param r Output receiving the product (written even on overflow).
+ * @param a First factor.
+ * @param b Second factor.
+ * @return true when the multiplication overflowed; false otherwise.
+ */
 static inline bool ckd_mul(size_t* r, size_t a, size_t b) {
     if (a == 0 || b == 0) {
         *r = 0;

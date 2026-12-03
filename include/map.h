@@ -77,67 +77,148 @@ typedef struct {
 // Generic map implementation using xxhash as the hash function.
 typedef struct hash_map HashMap;
 
-// Create a new map and initialize it. If the initial capacity is 0, a default
-// capacity is used, otherwise its used as it.
-// key_compare is a function pointer used to compare 2 keys for equality.
-// If free_entries is true, the keys and values are also freed.
+/**
+ * @brief Creates a new hash map.
+ *
+ * @param config Map configuration. @c key_compare is required; the remaining
+ *        fields are optional and fall back to their documented defaults.
+ * @return A new map, or NULL on invalid configuration or allocation failure.
+ *
+ * @note Destroy with map_destroy(). Keys and values are stored by pointer;
+ *       see the ownership contract on map_set().
+ */
 HashMap* map_create(const MapConfig* config);
 
-// Destroy the map and free the memory.
+/**
+ * @brief Destroys a map and releases its internal storage.
+ *
+ * If @c key_free/value_free callbacks were configured they are invoked for
+ * every stored entry; otherwise the caller retains ownership.
+ *
+ * @param m Map to destroy. NULL is a safe no-op.
+ */
 void map_destroy(HashMap* m);
 
-// Set a key-value pair in the map
-// This is idempotent. Returns true on success, false on failure.
-//
-// OWNERSHIP & LIFETIME CONTRACT (critical):
-//   - The map stores @p key BY POINTER.  The pointed-to key must remain
-//     valid and UNMODIFIED for as long as the entry lives, because both
-//     the hash on resize and every equality probe re-read its contents.
-//     Passing `&local_var` whose value changes between calls aliases all
-//     previously inserted entries (they share one address) and degrades
-//     the table into duplicate-key chains — measured 500x slowdown at
-//     N=200k in benchmarks.  Use stable storage (heap, static, or a
-//     container that outlives the map).
-//   - If key_free/value_free are configured they take ownership of the
-//     stored pointers; otherwise the caller retains ownership.
-//
-// key_len is the number of bytes to hash from @p key.  All keys in one map
-// must be hashed consistently: use the same key_len for identical logical
-// keys, and note that resize re-hashes stored keys with the key_len of the
-// call that triggered it.
+/**
+ * @brief Inserts or updates a key-value pair.
+ *
+ * This is idempotent. Returns true on success and false on failure.
+ *
+ * OWNERSHIP & LIFETIME CONTRACT (critical):
+ *   - The map stores @p key BY POINTER.  The pointed-to key must remain
+ *     valid and UNMODIFIED for as long as the entry lives, because both
+ *     the hash on resize and every equality probe re-read its contents.
+ *     Passing `&local_var` whose value changes between calls aliases all
+ *     previously inserted entries (they share one address) and degrades
+ *     the table into duplicate-key chains — measured 500x slowdown at
+ *     N=200k in benchmarks.  Use stable storage (heap, static, or a
+ *     container that outlives the map).
+ *   - If key_free/value_free are configured they take ownership of the
+ *     stored pointers; otherwise the caller retains ownership.
+ *
+ * @param m Map to modify. Must not be NULL.
+ * @param key Key pointer; must stay alive and immutable while stored.
+ * @param key_len Number of bytes to hash/compare from @p key. All keys in one
+ *        map must use a consistent length for logically equal keys.
+ * @param value Value pointer to associate with @p key.
+ * @return true on success; false on NULL arguments or allocation failure.
+ */
 bool map_set(HashMap* m, void* key, size_t key_len, void* value);
 
-// A thread-safe version of map_set. Returns true on success, false on failure.
+/**
+ * @brief Thread-safe variant of map_set() that locks the whole operation.
+ *
+ * @param m Map to modify. Must not be NULL.
+ * @param key Key pointer; see the map_set() lifetime contract.
+ * @param key_len Bytes to hash/compare from @p key.
+ * @param value Value pointer to associate with @p key.
+ * @return true on success; false on invalid arguments or allocation failure.
+ */
 bool map_set_safe(HashMap* m, void* key, size_t key_len, void* value);
 
-// Get the value for a key in the map without locking
+/**
+ * @brief Looks up a key without locking.
+ *
+ * @param m Map to search. Must not be NULL.
+ * @param key Key pointer to compare.
+ * @param key_len Bytes to hash/compare from @p key.
+ * @return The stored value pointer, or NULL when the key is absent.
+ *
+ * @note Not safe to race with map_set()/map_remove() on the same map.
+ */
 void* map_get(HashMap* m, void* key, size_t key_len);
 
-// Get the value for a key in the map with locking
+/**
+ * @brief Thread-safe variant of map_get() that locks the whole operation.
+ *
+ * @param m Map to search. Must not be NULL.
+ * @param key Key pointer to compare.
+ * @param key_len Bytes to hash/compare from @p key.
+ * @return The stored value pointer, or NULL when the key is absent.
+ */
 void* map_get_safe(HashMap* m, void* key, size_t key_len);
 
-// Remove a key from the map without locking. Returns true if key was found and removed.
+/**
+ * @brief Removes a key without locking.
+ *
+ * @param m Map to modify. Must not be NULL.
+ * @param key Key pointer to remove.
+ * @param key_len Bytes to hash/compare from @p key.
+ * @return true if the key was found and removed; false otherwise.
+ *
+ * @note If configured, key_free/value_free run for the removed entry.
+ */
 bool map_remove(HashMap* m, void* key, size_t key_len);
 
-// Remove a key from the map with locking. Returns true if key was found and removed.
+/**
+ * @brief Thread-safe variant of map_remove() that locks the whole operation.
+ *
+ * @param m Map to modify. Must not be NULL.
+ * @param key Key pointer to remove.
+ * @param key_len Bytes to hash/compare from @p key.
+ * @return true if the key was found and removed; false otherwise.
+ */
 bool map_remove_safe(HashMap* m, void* key, size_t key_len);
 
-// Iterator implementation
+/** Iterator state for walking a map. Treat fields as private. */
 typedef struct {
-    HashMap* map;
-    size_t index;
+    HashMap* map; /**< Map being iterated. */
+    size_t index; /**< Current internal slot. */
 } map_iterator;
 
-// Create a map iterator.
+/**
+ * @brief Creates an iterator positioned before the first entry.
+ *
+ * @param m Map to iterate. Must not be NULL.
+ * @return An iterator suitable for repeated map_next() calls.
+ */
 map_iterator map_iter(HashMap* m);
 
-// Advance to the next valid entry in the map.
+/**
+ * @brief Advances to the next stored entry.
+ *
+ * @param it Iterator previously returned by map_iter().
+ * @param key Optional output receiving the stored key pointer.
+ * @param value Optional output receiving the stored value pointer.
+ * @return true when an entry was produced; false at end of iteration or on
+ *         invalid arguments.
+ */
 bool map_next(map_iterator* it, void** key, void** value);
 
-// Get the number of key-value pairs in the map
+/**
+ * @brief Returns the number of key-value pairs in the map.
+ *
+ * @param m Map to inspect.
+ * @return Entry count, or zero when @p m is NULL.
+ */
 size_t map_length(HashMap* m);
 
-// Get the capacity of the map
+/**
+ * @brief Returns the current slot capacity of the map.
+ *
+ * @param m Map to inspect.
+ * @return Slot count, or zero when @p m is NULL.
+ */
 size_t map_capacity(HashMap* m);
 
 static inline bool key_compare_int(const void* a, const void* b) {

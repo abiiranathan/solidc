@@ -334,6 +334,8 @@ void csv_reader_free(CsvReader* reader) {
 /** @brief Overrides the reader's dialect. Zero-valued delim/quote/comment keep their current settings; has_header and
  * skip_header are copied verbatim. @param reader A pointer to the CsvReader. @param config New configuration values. */
 void csv_reader_setconfig(CsvReader* reader, CsvReaderConfig config) {
+    if (!reader) return;
+
     if (config.delim != '\0') {
         reader->delim = config.delim;
     }
@@ -353,6 +355,8 @@ void csv_reader_setconfig(CsvReader* reader, CsvReaderConfig config) {
 /** @brief Returns a snapshot of the reader's current dialect settings (delimiter, quote, comment, header flags). @param
  * reader A pointer to the CsvReader. @return Copy of the active CsvReaderConfig. */
 CsvReaderConfig csv_reader_getconfig(CsvReader* reader) {
+    if (!reader) return (CsvReaderConfig){0};
+
     CsvReaderConfig config = {
         .comment = reader->comment,
         .delim = reader->delim,
@@ -737,6 +741,8 @@ void csvwriter_free(CsvWriter* writer) {
  * (newline is not configurable through this call). @param writer Target writer. @param config New configuration values.
  */
 void csvwriter_setconfig(CsvWriter* writer, CsvWriterConfig config) {
+    if (!writer) return;
+
     if (config.delim != '\0') {
         writer->delim = config.delim;
     }

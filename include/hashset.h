@@ -88,6 +88,16 @@ static inline size_t _hs_slot(size_t base, size_t i, size_t mask) { return (base
 /** Pointer to key stored in slot idx. */
 static inline void* _hs_key(const hashset_t* s, size_t idx) { return (void*)(s->keys + idx * s->key_size); }
 
+/**
+ * @brief Creates an empty hash set.
+ *
+ * @param key_size Size of one key in bytes. Must be nonzero.
+ * @param initial_capacity Capacity hint (rounded up to a power of two).
+ * @param hash_fn Hash callback, or NULL for the built-in FNV-1a 64-bit hash.
+ * @param equals_fn Equality callback, or NULL for byte-wise memcmp equality.
+ * @return A new set, or NULL on invalid arguments or allocation failure.
+ * @note Destroy with hashset_destroy(). Keys are copied inline.
+ */
 static inline hashset_t* hashset_create(size_t key_size, size_t initial_capacity,
                                         uint64_t (*hash_fn)(const void*, size_t),
                                         bool (*equals_fn)(const void*, const void*, size_t)) {
@@ -118,6 +128,10 @@ static inline hashset_t* hashset_create(size_t key_size, size_t initial_capacity
     return set;
 }
 
+/**
+ * @brief Destroys a hash set and releases its storage.
+ * @param set Set to destroy. NULL is a safe no-op.
+ */
 static inline void hashset_destroy(hashset_t* set) {
     if (!set) return;
     free(set->meta);
@@ -132,6 +146,12 @@ static inline void hashset_destroy(hashset_t* set) {
  * the fingerprint matches — typical fast-rejection path touches only 1 byte).
  * ========================================================================= */
 
+/**
+ * @brief Tests membership without modifying the set.
+ * @param set Set to search. NULL returns false.
+ * @param key Key pointer to compare.
+ * @return true when an equal key is present; false otherwise.
+ */
 static inline bool hashset_contains(const hashset_t* set, const void* key) {
     if (!set || !key) return false;
 
@@ -196,6 +216,14 @@ static inline bool _hs_rehash(hashset_t* set, size_t new_cap) {
  * Insert
  * ========================================================================= */
 
+/**
+ * @brief Inserts a key, copying it inline into the table.
+ *
+ * @param set Set to modify.
+ * @param key Key pointer to copy.
+ * @return true on success (including when the key already exists); false on
+ *         NULL arguments or allocation failure while growing.
+ */
 static inline bool hashset_add(hashset_t* set, const void* key) {
     if (!set || !key) return false;
 
@@ -249,6 +277,13 @@ static inline bool hashset_add(hashset_t* set, const void* key) {
  * never need to leap over a DELETED sentinel.
  * ========================================================================= */
 
+/**
+ * @brief Removes a key using backward-shift deletion.
+ *
+ * @param set Set to modify.
+ * @param key Key pointer to find and remove.
+ * @return true if the key was found and removed; false otherwise.
+ */
 static inline bool hashset_remove(hashset_t* set, const void* key) {
     if (!set || !key) return false;
 
@@ -324,10 +359,31 @@ static inline bool hashset_remove(hashset_t* set, const void* key) {
  * Accessors
  * ========================================================================= */
 
+/**
+ * @brief Returns the number of live elements.
+ * @param s Set to inspect.
+ * @return Element count, or zero when @p s is NULL.
+ */
 static inline size_t hashset_size(const hashset_t* s) { return s ? s->size : 0; }
+
+/**
+ * @brief Returns the current slot capacity.
+ * @param s Set to inspect.
+ * @return Slot count, or zero when @p s is NULL.
+ */
 static inline size_t hashset_capacity(const hashset_t* s) { return s ? s->capacity : 0; }
+
+/**
+ * @brief Reports whether the set is empty.
+ * @param s Set to inspect.
+ * @return true when @p s is NULL or contains no elements.
+ */
 static inline bool hashset_isempty(const hashset_t* s) { return !s || s->size == 0; }
 
+/**
+ * @brief Removes all elements without releasing the table.
+ * @param set Set to clear. NULL is a safe no-op.
+ */
 static inline void hashset_clear(hashset_t* set) {
     if (!set) return;
     memset(set->meta, 0, set->capacity);
@@ -338,6 +394,12 @@ static inline void hashset_clear(hashset_t* set) {
  * Set operations (unchanged API, reuse primitive operations)
  * ========================================================================= */
 
+/**
+ * @brief Returns a new set containing keys from either input.
+ * @param A First set.
+ * @param B Second set; must have the same key size.
+ * @return Caller-owned set, or NULL on incompatible inputs or allocation failure.
+ */
 static inline hashset_t* hashset_union(const hashset_t* A, const hashset_t* B) {
     if (!A || !B || A->key_size != B->key_size) return NULL;
     hashset_t* r = hashset_create(A->key_size, A->size + B->size, A->hash_fn, A->equals_fn);
@@ -349,6 +411,12 @@ static inline hashset_t* hashset_union(const hashset_t* A, const hashset_t* B) {
     return r;
 }
 
+/**
+ * @brief Returns a new set containing keys present in both inputs.
+ * @param A First set.
+ * @param B Second set; must have the same key size.
+ * @return Caller-owned set, or NULL on incompatible inputs or allocation failure.
+ */
 static inline hashset_t* hashset_intersection(const hashset_t* A, const hashset_t* B) {
     if (!A || !B || A->key_size != B->key_size) return NULL;
     const hashset_t* small = A->size <= B->size ? A : B;
@@ -360,6 +428,12 @@ static inline hashset_t* hashset_intersection(const hashset_t* A, const hashset_
     return r;
 }
 
+/**
+ * @brief Returns a new set containing keys in @p A but not in @p B.
+ * @param A First set.
+ * @param B Second set; must have the same key size.
+ * @return Caller-owned set, or NULL on incompatible inputs or allocation failure.
+ */
 static inline hashset_t* hashset_difference(const hashset_t* A, const hashset_t* B) {
     if (!A || !B || A->key_size != B->key_size) return NULL;
     hashset_t* r = hashset_create(A->key_size, A->size, A->hash_fn, A->equals_fn);
@@ -369,6 +443,12 @@ static inline hashset_t* hashset_difference(const hashset_t* A, const hashset_t*
     return r;
 }
 
+/**
+ * @brief Returns a new set containing keys in exactly one input.
+ * @param A First set.
+ * @param B Second set; must have the same key size.
+ * @return Caller-owned set, or NULL on incompatible inputs or allocation failure.
+ */
 static inline hashset_t* hashset_symmetric_difference(const hashset_t* A, const hashset_t* B) {
     if (!A || !B || A->key_size != B->key_size) return NULL;
     hashset_t* r = hashset_create(A->key_size, A->size + B->size, A->hash_fn, A->equals_fn);
@@ -380,6 +460,12 @@ static inline hashset_t* hashset_symmetric_difference(const hashset_t* A, const 
     return r;
 }
 
+/**
+ * @brief Reports whether every key of @p A is also in @p B.
+ * @param A Candidate subset.
+ * @param B Candidate superset.
+ * @return true when @p A is a subset of @p B; false otherwise.
+ */
 static inline bool hashset_is_subset(const hashset_t* A, const hashset_t* B) {
     if (!A || !B || A->key_size != B->key_size) return false;
     if (A->size > B->size) return false;
@@ -388,6 +474,12 @@ static inline bool hashset_is_subset(const hashset_t* A, const hashset_t* B) {
     return true;
 }
 
+/**
+ * @brief Reports whether @p A is a strict subset of @p B.
+ * @param A Candidate subset.
+ * @param B Candidate superset.
+ * @return true when @p A is smaller than @p B and a subset of it.
+ */
 static inline bool hashset_is_proper_subset(const hashset_t* A, const hashset_t* B) {
     if (!A || !B) return false;
     return A->size < B->size && hashset_is_subset(A, B);

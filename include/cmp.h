@@ -71,12 +71,28 @@ typedef struct {
 #define CMP_DEFAULT_LONG   {CMP_RELATIVE, 1e-15, 4}
 
 // Helper functions
+/**
+ * @brief Detects pairs of identical IEEE-754 special values.
+ * @param a First value.
+ * @param b Second value.
+ * @return true when both are NaN or both are infinities with the same sign.
+ */
 static inline bool cmp_special_cases(double a, double b) {
     return (isnan(a) && isnan(b)) || (isinf(a) && isinf(b) && signbit(a) == signbit(b));
 }
 
+/**
+ * @brief Tests whether a double is effectively zero.
+ * @param a Value to test.
+ * @return true when `|a| <= DBL_EPSILON`.
+ */
 static inline bool cmp_is_zero(double a) { return fabs(a) <= DBL_EPSILON; }
 
+/**
+ * @brief Maps an IEEE-754 double to a monotonically ordered signed integer.
+ * @param d Value to map.
+ * @return Integer key whose ordering matches numeric ordering for non-NaN input.
+ */
 static inline int64_t cmp_double_to_int64(double d) {
     union {
         double d;
@@ -85,18 +101,41 @@ static inline int64_t cmp_double_to_int64(double d) {
     return (u.i < 0) ? INT64_MIN - u.i : u.i;
 }
 
-// Core comparison functions
+/**
+ * @brief Absolute-tolerance comparison.
+ * @param a First value.
+ * @param b Second value.
+ * @param epsilon Maximum allowed absolute difference.
+ * @return true when the values are equal within @p epsilon or are identical
+ *         special values.
+ */
 static inline bool cmp_absolute(double a, double b, double epsilon) {
     if (cmp_special_cases(a, b)) return true;
     return fabs(a - b) <= epsilon;
 }
 
+/**
+ * @brief Relative-tolerance comparison.
+ * @param a First value.
+ * @param b Second value.
+ * @param epsilon Maximum allowed relative difference.
+ * @return true when the values are equal within @p epsilon or are identical
+ *         special values.
+ */
 static inline bool cmp_relative(double a, double b, double epsilon) {
     if (cmp_special_cases(a, b)) return true;
     if (cmp_is_zero(a) && cmp_is_zero(b)) return true;
     return fabs(a - b) <= fmax(fabs(a), fabs(b)) * epsilon;
 }
 
+/**
+ * @brief ULPS-based comparison.
+ * @param a First value.
+ * @param b Second value.
+ * @param max_ulps Maximum number of representable steps between the values.
+ * @return true when the values differ by at most @p max_ulps or are identical
+ *         special values.
+ */
 static inline bool cmp_ulps(double a, double b, uint64_t max_ulps) {
     if (cmp_special_cases(a, b)) return true;
     if (cmp_is_zero(a) && cmp_is_zero(b)) return true;

@@ -1,3 +1,13 @@
+/**
+ * @file str_slice.h
+ * @brief Non-owning string views with O(1) slicing and allocation-free parsing.
+ *
+ * A `StrSlice` is a pointer/length pair that borrows an external buffer; no
+ * function in this header copies input unless its name says `owned`. Every
+ * bounds-checked operation reports failures through `StrSliceErr` instead of
+ * aborting, and parsing routines never allocate.
+ */
+
 #pragma once
 
 #if defined(__cplusplus)
@@ -24,53 +34,88 @@ extern "C" {
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
+/** @brief Borrowed view into a byte buffer. */
 typedef struct {
-    const char* data;  // pointer into external buffer
-    size_t len;        // number of bytes in the view
+    const char* data; /**< Pointer into external storage (may be NULL when len == 0). */
+    size_t len;       /**< Number of bytes in the view. */
 } StrSlice;
 
+/** @brief Status codes returned by bounds-checked StrSlice operations. */
 typedef enum {
-    SS_OK = 0,
-    SS_NULL = 1,       // null data pointer
-    SS_BOUNDS = 2,     // out-of-range indices
-    SS_NOT_FOUND = 3,  // substring not found
-    SS_OVERFLOW = 4,   // value exceeds target type's range
-    SS_INVALID = 5,    // malformed input
+    SS_OK = 0,        /**< Success. */
+    SS_NULL = 1,      /**< Required pointer was NULL. */
+    SS_BOUNDS = 2,    /**< Requested range was out of bounds. */
+    SS_NOT_FOUND = 3, /**< Substring/value was not found or malformed. */
+    SS_OVERFLOW = 4,  /**< Value exceeded the target type's range. */
+    SS_INVALID = 5,   /**< Input was syntactically invalid. */
 } StrSliceErr;
 
-// ss_from() wraps a pointer and length into a slice (does not copy).
+/**
+ * @brief Wraps a pointer and length without copying.
+ * @param data Pointer to borrowed bytes.
+ * @param len  Number of readable bytes at @p data.
+ * @return A slice referring to the same storage.
+ */
 static inline StrSlice ss_from(const char* data, size_t len) {
     return (StrSlice){.data = data, .len = len};
 }
 
-// Wrap a null-terminated C string (measures with strlen at call time).
+/**
+ * @brief Wraps a NUL-terminated string, measuring it with strlen().
+ * @param cstr Null-terminated string, or NULL.
+ * @return A slice over @p cstr, or an empty slice when @p cstr is NULL.
+ */
 static inline StrSlice ss_from_cstr(const char* cstr) {
     if (SS_UNLIKELY(!cstr)) return (StrSlice){0};
     return (StrSlice){.data = cstr, .len = strlen(cstr)};
 }
 
+/** @brief Builds a compile-time slice from a string literal (no strlen). */
 #define SS_LIT(literal) ((StrSlice){.data = ("" literal), .len = sizeof(literal) - 1})
 
-// Empty slice (len == 0, data may be NULL).
+/**
+ * @brief Returns an empty slice.
+ * @return Slice with `len == 0` and `data == NULL`.
+ */
 static inline StrSlice ss_empty(void) { return (StrSlice){0}; }
 
-// Print a slice to stdout (for debugging).
+/**
+ * @brief Prints a slice to stdout (debugging helper).
+ * @param s Slice to print.
+ */
 static inline void ss_print(StrSlice s) {
     if (s.data) printf("%.*s", (int)s.len, s.data);
 }
 
+/**
+ * @brief Prints a slice followed by a newline (debugging helper).
+ * @param s Slice to print.
+ */
 static inline void ss_println(StrSlice s) {
     ss_print(s);
     putchar('\n');
 }
 
-// A slice is valid if it has a non-null data pointer or zero length (empty view).
+/**
+ * @brief Reports whether a slice is structurally valid.
+ * @param s Slice to check.
+ * @return true when the slice is empty or has a non-NULL data pointer.
+ */
 static inline bool ss_is_valid(StrSlice s) { return s.len == 0 || s.data != NULL; }
 
-// A slice is empty if its length is zero, regardless of the data pointer.
+/**
+ * @brief Reports whether a slice has zero length.
+ * @param s Slice to check.
+ * @return true when `s.len == 0`.
+ */
 static inline bool ss_is_empty(StrSlice s) { return s.len == 0; }
 
-// O(1) length knowledge: direct allocation and copy without redundant strlen/strnlen
+/**
+ * @brief Copies a slice into a new NUL-terminated heap string.
+ * @param s Slice to copy.
+ * @return Newly allocated string (caller frees), or NULL on invalid input or
+ *         allocation failure.
+ */
 static inline char* ss_to_owned_cstr(StrSlice s) {
     if (SS_UNLIKELY(!ss_is_valid(s))) return NULL;
     char* out = (char*)malloc(s.len + 1);
@@ -82,7 +127,14 @@ static inline char* ss_to_owned_cstr(StrSlice s) {
 
 // ─── Sub-slicing ──────────────────────────────────────────────────────────────
 
-// Overflow-safe bounds check: avoids (start + len > s.len) wrapping bugs
+/**
+ * @brief Extracts a bounds-checked sub-slice.
+ * @param s Source slice.
+ * @param start First byte offset to include.
+ * @param len Number of bytes to include.
+ * @param err Optional status output.
+ * @return Requested slice, or an empty slice on an invalid range.
+ */
 static inline StrSlice ss_slice(StrSlice s, size_t start, size_t len, StrSliceErr* err) {
     if (SS_UNLIKELY(!ss_is_valid(s))) {
         if (err) *err = SS_NULL;
@@ -96,13 +148,23 @@ static inline StrSlice ss_slice(StrSlice s, size_t start, size_t len, StrSliceEr
     return (StrSlice){.data = s.data + start, .len = len};
 }
 
-// Chop off the first `n` bytes.
+/**
+ * @brief Drops the first @p n bytes.
+ * @param s Source slice.
+ * @param n Number of bytes to skip; values >= `s.len` yield an empty slice.
+ * @return Remaining suffix.
+ */
 static inline StrSlice ss_skip(StrSlice s, size_t n) {
     if (n >= s.len) return ss_empty();
     return (StrSlice){.data = s.data + n, .len = s.len - n};
 }
 
-// Keep only the first `n` bytes.
+/**
+ * @brief Keeps only the first @p n bytes.
+ * @param s Source slice.
+ * @param n Maximum number of bytes to keep.
+ * @return Prefix of at most @p n bytes.
+ */
 static inline StrSlice ss_take(StrSlice s, size_t n) {
     if (n > s.len) n = s.len;
     return (StrSlice){.data = s.data, .len = n};
@@ -110,11 +172,25 @@ static inline StrSlice ss_take(StrSlice s, size_t n) {
 
 // ─── Comparison ───────────────────────────────────────────────────────────────
 
+/**
+ * @brief Compares two slices for byte equality.
+ * @param a First slice.
+ * @param b Second slice.
+ * @return true when both have the same length and bytes.
+ */
 static inline bool ss_equal(StrSlice a, StrSlice b) {
-    return a.len == b.len && (a.data == b.data || memcmp(a.data, b.data, a.len) == 0);
+    if (a.len != b.len) return false;
+    if (a.len == 0 || a.data == b.data) return true;
+    return memcmp(a.data, b.data, a.len) == 0;
 }
 
-// Correct ASCII case-insensitive equality: fixes '@'/''`'' and '['/'{'' collision bugs
+/**
+ * @brief Compares two slices for ASCII case-insensitive equality.
+ * @param a First slice.
+ * @param b Second slice.
+ * @return true when the slices differ only in ASCII letter case.
+ * @note Non-ASCII bytes are compared exactly.
+ */
 static inline bool ss_equal_nocase(StrSlice a, StrSlice b) {
     if (a.len != b.len) return false;
     if (a.data == b.data) return true;
@@ -135,16 +211,36 @@ static inline bool ss_equal_nocase(StrSlice a, StrSlice b) {
     return true;
 }
 
+/**
+ * @brief Tests whether a slice begins with a prefix.
+ * @param s Slice to test.
+ * @param prefix Prefix to look for.
+ * @return true when @p s starts with @p prefix (an empty prefix always matches).
+ */
 static inline bool ss_starts_with(StrSlice s, StrSlice prefix) {
+    if (prefix.len == 0) return true;
     return s.len >= prefix.len &&
            (s.data == prefix.data || memcmp(s.data, prefix.data, prefix.len) == 0);
 }
 
+/**
+ * @brief Tests whether a slice ends with a suffix.
+ * @param s Slice to test.
+ * @param suffix Suffix to look for.
+ * @return true when @p s ends with @p suffix (an empty suffix always matches).
+ */
 static inline bool ss_ends_with(StrSlice s, StrSlice suffix) {
+    if (suffix.len == 0) return true;
     return s.len >= suffix.len && memcmp(s.data + s.len - suffix.len, suffix.data, suffix.len) == 0;
 }
 
-// Returns the byte offset of the first occurrence of `needle`, or (size_t)-1.
+/**
+ * @brief Finds the first occurrence of @p needle.
+ * @param haystack Slice to search.
+ * @param needle Substring to find.
+ * @return Byte offset of the match, or `(size_t)-1` when absent. An empty
+ *         needle matches at offset 0.
+ */
 static inline size_t ss_find(StrSlice haystack, StrSlice needle) {
     if (SS_UNLIKELY(needle.len == 0)) return 0;
     if (SS_UNLIKELY(needle.len > haystack.len)) return (size_t)-1;
@@ -174,13 +270,25 @@ static inline size_t ss_find(StrSlice haystack, StrSlice needle) {
     return (size_t)-1;
 }
 
+/**
+ * @brief Tests whether @p needle occurs in @p s.
+ * @param s Slice to search.
+ * @param needle Substring to find.
+ * @return true when @p needle is present.
+ */
 static inline bool ss_contains(StrSlice s, StrSlice needle) {
     return ss_find(s, needle) != (size_t)-1;
 }
 
-// Split at the first occurrence of `sep`.
-// On success: *head = everything before sep, *tail = everything after sep.
-// Returns SS_NOT_FOUND (and leaves *head/*tail unchanged) if sep absent.
+/**
+ * @brief Splits at the first occurrence of @p sep.
+ * @param s Slice to split.
+ * @param sep Separator; an empty separator matches at offset 0.
+ * @param head Output receiving the part before @p sep.
+ * @param tail Output receiving the part after @p sep.
+ * @return SS_OK on success, or SS_NOT_FOUND when @p sep is absent (outputs are
+ *         left unchanged).
+ */
 static inline StrSliceErr ss_split_on(StrSlice s, StrSlice sep, StrSlice* head, StrSlice* tail) {
     size_t pos = ss_find(s, sep);
     if (pos == (size_t)-1) return SS_NOT_FOUND;
@@ -191,27 +299,46 @@ static inline StrSliceErr ss_split_on(StrSlice s, StrSlice sep, StrSlice* head, 
 
 // ─── Trimming (Branchless Bitmask) ────────────────────────────────────────────
 
-// 9='\t', 10='\n', 13='\r', 32=' '. Zero branches: compiles to `bt` or `shr + and`.
+/** @brief Branchless ASCII whitespace test used by ss_trim(). */
 static inline bool _ss_is_space(char c) {
     unsigned char uc = (unsigned char)c;
     return (uc <= 32) && ((0x100002600ULL >> uc) & 1ULL);
 }
 
+/**
+ * @brief Trims leading and trailing ASCII whitespace.
+ * @param s Slice to trim.
+ * @return Sub-slice with whitespace removed from both ends.
+ */
 static inline StrSlice ss_trim(StrSlice s) {
     size_t lo = 0, hi = s.len;
     while (lo < hi && _ss_is_space(s.data[lo])) ++lo;
     while (hi > lo && _ss_is_space(s.data[hi - 1])) --hi;
+    if (hi == lo) return ss_empty();
     return (StrSlice){.data = s.data + lo, .len = hi - lo};
 }
 
+/**
+ * @brief Reads one byte by index.
+ * @param s Slice to read.
+ * @param i Byte offset.
+ * @param out Destination for the byte.
+ * @return true on success; false when @p i is out of range or @p out is NULL.
+ */
 static inline bool ss_get(StrSlice s, size_t i, char* out) {
-    if (i >= s.len) return false;
+    if (!out || i >= s.len) return false;
     *out = s.data[i];
     return true;
 }
 
 // ─── Parsing: Integer (Division-Free) ─────────────────────────────────────────
 
+/**
+ * @brief Parses a signed decimal integer.
+ * @param s Slice containing the number. Parsing stops at the first non-digit.
+ * @param out Destination for the parsed value.
+ * @return SS_OK, SS_NULL, SS_NOT_FOUND (no digits), or SS_OVERFLOW.
+ */
 static inline StrSliceErr ss_to_int(StrSlice s, int* out) {
     if (SS_UNLIKELY(!out)) return SS_NULL;
 
@@ -251,6 +378,13 @@ static inline StrSliceErr ss_to_int(StrSlice s, int* out) {
 
 // ─── Parsing: Double (O(1) Two-Level Scale Lookup) ────────────────────────────
 
+/**
+ * @brief Parses a decimal floating-point number.
+ * @param s Slice containing the number (optional sign, digits, fraction, exponent).
+ * @param out Destination for the parsed value.
+ * @return SS_OK, SS_NULL, SS_NOT_FOUND (no digits), or SS_INVALID (bad exponent).
+ * @note Very large exponents saturate the scale at the IEEE-754 range.
+ */
 static inline StrSliceErr ss_to_double(StrSlice s, double* out) {
     if (SS_UNLIKELY(!out)) return SS_NULL;
 
@@ -344,6 +478,13 @@ static inline StrSliceErr ss_to_double(StrSlice s, double* out) {
 
 // ─── Parsing: Boolean (Length-Indexed O(1) Jump) ───────────────────────────────
 
+/**
+ * @brief Parses common textual boolean values.
+ * @param s Slice to parse. Accepts 1/0, on/off, yes/no (case-insensitive),
+ *          true, and false.
+ * @param out Destination for the parsed value.
+ * @return SS_OK, SS_NULL, or SS_INVALID.
+ */
 static inline StrSliceErr ss_to_bool(StrSlice s, bool* out) {
     if (SS_UNLIKELY(!out)) return SS_NULL;
 

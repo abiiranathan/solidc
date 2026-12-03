@@ -40,7 +40,9 @@ extern "C" {
     #endif
 
     #include <wincrypt.h>                 // For HCRYPTPROV, CryptAcquireContextW, CryptGenRandom, etc.
-    #pragma comment(lib, "advapi32.lib")  // Link against the Crypto API library
+    #ifdef _MSC_VER
+        #pragma comment(lib, "advapi32.lib")  // Link against the Crypto API library
+    #endif
 
 /*
  * Constants and Macros

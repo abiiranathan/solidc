@@ -128,6 +128,15 @@ set(HEADERS
     include/regex.h
     include/strsim.h
     include/sort.h
+    include/heap.h
+    # Public headers that were previously built but not installed.
+    include/channels.h
+    include/chan_patterns.h
+    include/ckdint.h
+    include/epoll.h
+    include/swiss_map.h
+    include/types.h
+    include/win_strptime.h
 )
 
 # Source files
@@ -142,6 +151,7 @@ set(SOURCES
     src/filepath/filepath.c
     src/filepath/filepath_string.c
     src/hash.c
+    src/heap.c
     src/list.c
     src/lock.c
     src/map.c

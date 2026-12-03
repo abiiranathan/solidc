@@ -100,11 +100,10 @@ char* strptime(const char* buf, const char* fmt, struct tm* tm) {
             return NULL;  // Trailing % is invalid
         }
 
-        // Handle modifier flags (E and O)
-        bool has_modifier = false;
+        // Handle modifier flags (E and O). The modifiers are accepted and
+        // ignored by this basic implementation.
         if (*f == 'E' || *f == 'O') {
-            has_modifier = true;
-            f++;  // Skip modifier (we'll ignore it for basic implementation)
+            f++;  // Skip modifier
             if (*f == '\0') {
                 return NULL;
             }

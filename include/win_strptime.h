@@ -1,3 +1,8 @@
+/**
+ * @file win_strptime.h
+ * @brief `strptime()` compatibility implementation for Windows.
+ */
+
 #ifndef WIN_STRPTIME_H
 #define WIN_STRPTIME_H
 

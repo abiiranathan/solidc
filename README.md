@@ -7,8 +7,8 @@ Supported toolchains: GCC, Clang, MSVC. Tested on Linux x86_64 & aarch64, Window
 ## Features
 
 - **Cross-platform by design.** Every module compiles on Linux, Windows, macOS, and BSD from the same source. Platform differences live in `src/<module>/process_posix.c` / `process_win32.c` style backends behind a single public header (`file:12`).
-- **Small surface, fast paths.** Arena allocator with per-thread recycle bins, Swiss-table maps, SIMD Vec2/Vec3/Vec4. Fast paths are opt-in, not mandatory.
-- **Strict and tested.** `C11`, `-Wall -Wextra -Werror`, 39 CTest suites, ASan/UBSan-clean.
+- **Small surface, fast paths.** Arena allocator with per-thread recycle bins, Swiss-table maps, generic binary heaps, SIMD Vec2/Vec3/Vec4. Fast paths are opt-in, not mandatory.
+- **Strict and tested.** `C11`, `-Wall -Wextra -Werror`, 40 CTest suites, ASan/UBSan-clean.
 
 ## Build
 
@@ -341,6 +341,37 @@ int main(void) {
 
 More end-to-end programs live in `examples/`; the tests in `tests/` are also small, complete programs worth copying from.
 
+### 11. Priority queue (`heap.h`)
+
+```c
+#include <solidc/heap.h>
+#include <stdio.h>
+
+static int cmp_int(const void* a, const void* b) {
+    int x = *(const int*)a, y = *(const int*)b;
+    return (x > y) - (x < y); /* min-heap: smaller values pop first */
+}
+
+int main(void) {
+    heap_t* h = heap_create(sizeof(int), cmp_int);
+    if (!h) return 1;
+
+    int tasks[] = {42, 7, 19, 3, 88};
+    for (size_t i = 0; i < sizeof tasks / sizeof tasks[0]; i++)
+        heap_push(h, &tasks[i]);
+
+    int next;
+    while (heap_pop(h, &next))
+        printf("%d\n", next); /* 3, 7, 19, 42, 88 */
+
+    heap_destroy(h);
+}
+```
+
+`heap_create_max()` (or `heap_create_ex(..., true)`) builds a max-heap.
+Elements are copied by value, so the heap never allocates per element;
+`heap_create_from()` builds a heap from an array in O(n).
+
 ## Modules
 
 | Header                                        | Purpose                                       |
@@ -358,6 +389,7 @@ More end-to-end programs live in `examples/`; the tests in `tests/` are also sma
 | `file.h`, `filepath.h`                        | Files, directories, paths                     |
 | `flags.h`                                     | CLI flag parser                               |
 | `hash.h`, `hashset.h`, `map.h`, `swiss_map.h` | Hashing, sets, maps                           |
+| `heap.h`                                      | Binary heap / priority queue                  |
 | `list.h`, `slist.h`, `trie.h`                 | Linked lists, trie                            |
 | `lock.h`, `rwlock.h`, `spinlock.h`            | Mutex, RW-lock, spinlock                      |
 | `thread.h`, `threadpool.h`                    | Threads, work-stealing pool                   |
@@ -374,7 +406,7 @@ More end-to-end programs live in `examples/`; the tests in `tests/` are also sma
 ## Testing, benchmarks, and docs
 
 ```bash
-make test                  # CTest, 39 suites
+make test                  # CTest, 40 suites
 make bench                 # micro-benchmarks (native only)
 make check-platforms       # Linux x64 + cross aarch64/Windows; macOS/BSD skipped gracefully when SDK absent
 doxygen Doxyfile           # HTML docs (requires doxygen)

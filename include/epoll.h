@@ -74,6 +74,8 @@ struct epoll_event {
 /**
  * @brief Mimics epoll_create1.
  * Ignores flags as kqueue doesn't have direct equivalents for CLOEXEC in create.
+ * @param flags Ignored on kqueue platforms.
+ * @return New kqueue descriptor, or -1 on error.
  */
 static inline int epoll_create1(int flags) {
     (void)flags;
@@ -82,6 +84,8 @@ static inline int epoll_create1(int flags) {
 
 /**
  * @brief Mimics epoll_create (legacy support).
+ * @param size Ignored; kept for source compatibility.
+ * @return New kqueue descriptor, or -1 on error.
  */
 static inline int epoll_create(int size) {
     (void)size;
@@ -91,6 +95,11 @@ static inline int epoll_create(int size) {
 /**
  * @brief Mimics epoll_ctl.
  * Translates epoll commands to kevent updates.
+ * @param epfd kqueue descriptor.
+ * @param op EPOLL_CTL_ADD, EPOLL_CTL_MOD, or EPOLL_CTL_DEL.
+ * @param fd File descriptor to watch or unwatch.
+ * @param event Event mask/data; may be NULL for deletion.
+ * @return 0 on success; -1 on error.
  */
 static inline int epoll_ctl(int epfd, int op, int fd, struct epoll_event* event) {
     struct kevent kev[2];
@@ -166,6 +175,11 @@ static inline int epoll_ctl(int epfd, int op, int fd, struct epoll_event* event)
 /**
  * @brief Mimics epoll_wait.
  * Translates kevents back to epoll_events.
+ * @param epfd kqueue descriptor.
+ * @param events Output array for ready events.
+ * @param maxevents Capacity of @p events.
+ * @param timeout_ms Timeout in milliseconds (-1 waits indefinitely).
+ * @return Number of ready events, 0 on timeout, or -1 on error.
  */
 static inline int epoll_wait(int epfd, struct epoll_event* events, int maxevents, int timeout_ms) {
     struct timespec ts;
@@ -233,7 +247,9 @@ static inline int epoll_wait(int epfd, struct epoll_event* events, int maxevents
 #include <unistd.h>      // for close, read, write
 
 /**
- * Sets a file descriptor to non-blocking mode.
+ * @brief Sets a file descriptor to non-blocking mode.
+ * @param fd Descriptor to configure.
+ * @return 0 on success; -1 on error.
  */
 static inline int set_nonblocking(int fd) {
     int flags = fcntl(fd, F_GETFL, 0);
@@ -244,8 +260,10 @@ static inline int set_nonblocking(int fd) {
 }
 
 /**
- * Creates and configures the listening socket to non-blocking mode.
+ * @brief Creates and configures a listening socket in non-blocking mode.
  * Equivalent to socket() -> bind() -> listen() -> setnonblocking.
+ * @param port TCP port in host byte order.
+ * @return Listening descriptor, or -1 on error.
  */
 static inline int create_listen_socket(uint16_t port) {
     int fd = socket(AF_INET, SOCK_STREAM, 0);

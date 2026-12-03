@@ -39,6 +39,7 @@ set(TEST_MODULES
     regex
     strsim
     sort
+    heap
 )
 
 

@@ -201,6 +201,7 @@ Load only what the task needs:
 | Int/pointer map (fast) | `SwissMap` (`swiss_*`) |
 | Map needing per-key custom hash | `HashMap` (`map_*`) |
 | Copyable fixed-size key set | `hashset_t` |
+| Priority queue / min-max heap | `heap_t` (`heap_*`) |
 | Dynamic/UTF-8 string | `cstr`, `utf8_string` |
 | Zero-copy parse of a buffer | `StrSlice` / `ss_*` |
 | Strict number parsing | `str_to_num.h` |

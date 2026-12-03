@@ -122,45 +122,63 @@ size_t csv_reader_numrows(const CsvReader* reader);
  */
 void csv_reader_free(CsvReader* reader);
 
+/** @brief Parser configuration for CsvReader. */
 struct CsvReaderConfig {
-    char delim;
-    char quote;
-    char comment;
-    bool has_header;
-    bool skip_header;
+    char delim;       /**< Field delimiter (default ','). */
+    char quote;       /**< Quote character (default '"'). */
+    char comment;     /**< Line-comment character (0 disables). */
+    bool has_header;  /**< True when the first row is a header. */
+    bool skip_header; /**< True to omit the header row from parsed output. */
 };
 
+/** @brief Writer configuration for CsvWriter. */
 struct CsvWriterConfig {
-    char delim;      // Delimiter character
-    char quote;      // Quote character
-    char newline;    // Newline character
-    bool quote_all;  // Quote all fields
-    bool flush;      // Flush the stream after writing each row
-    bool append;     // Append to the file if it exists, otherwise create a new file
-    bool first_row;  // Whether the current row is the first row written to the
-                     // file
+    char delim;      /**< Delimiter character (default ','). */
+    char quote;      /**< Quote character (default '"'). */
+    char newline;    /**< Record terminator (default '\n'). */
+    bool quote_all;  /**< Quote every field, not only those that need it. */
+    bool flush;      /**< Flush the stream after writing each row. */
+    bool append;     /**< Append to an existing file instead of truncating it. */
+    bool first_row;  /**< Whether the next row is the first one written. */
 };
 
 typedef struct CsvReaderConfig CsvReaderConfig;
 typedef struct CsvWriterConfig CsvWriterConfig;
 
+/**
+ * @brief Replaces the active reader configuration.
+ * @param reader Reader to configure. NULL is a safe no-op.
+ * @param config New configuration. Zero-valued @c delim/@c quote/@c comment
+ *        keep their current values; header flags are copied verbatim.
+ */
 void csv_reader_setconfig(CsvReader* reader, CsvReaderConfig config);
+
+/**
+ * @brief Returns a copy of the reader's active configuration.
+ * @param reader Reader to query.
+ * @return Current configuration, or a zero-initialized config when
+ *         @p reader is NULL.
+ */
 CsvReaderConfig csv_reader_getconfig(CsvReader* reader);
 
 /**
-CsvWriter* writer = csvwriter_new("test.csv");
-if (!writer) {
-    printf("Error creating CSV writer\n");
-    return;
-}
-
-csvwriter_write_row(writer, (const char*[]){"name", "age"}, 2);
-csvwriter_write_row(writer, (const char*[]){"Alice", "25"}, 2);
-csvwriter_write_row(writer, (const char*[]){"Bob", "30"}, 2);
-csvwriter_write_row(writer, (const char*[]){"Charlie", "35"}, 2);
-
-csvwriter_free(writer);
-*/
+ * @brief Example writer usage.
+ *
+ * @code
+ * CsvWriter* writer = csvwriter_new("test.csv");
+ * if (!writer) {
+ *     printf("Error creating CSV writer\n");
+ *     return;
+ * }
+ *
+ * csvwriter_write_row(writer, (const char*[]){"name", "age"}, 2);
+ * csvwriter_write_row(writer, (const char*[]){"Alice", "25"}, 2);
+ * csvwriter_write_row(writer, (const char*[]){"Bob", "30"}, 2);
+ * csvwriter_write_row(writer, (const char*[]){"Charlie", "35"}, 2);
+ *
+ * csvwriter_free(writer);
+ * @endcode
+ */
 typedef struct CsvWriter CsvWriter;
 
 #define CsvWriterConfigure(writer, ...)                               \
@@ -172,13 +190,36 @@ typedef struct CsvWriter CsvWriter;
                                                   .first_row = false, \
                                                   __VA_ARGS__})
 
-// Create a new CSV writer associated with a filename.
+/**
+ * @brief Creates a CSV writer for @p filename.
+ * @param filename Output path.
+ * @return New writer, or NULL on invalid arguments or file-open failure.
+ * @note Release with csvwriter_free().
+ */
 CsvWriter* csvwriter_new(const char* filename);
 
-// Set the configuration for the CSV writer.
+/**
+ * @brief Applies a writer configuration.
+ * @param writer Writer to configure. NULL is a safe no-op.
+ * @param config New configuration; zero-valued @c delim/@c quote keep their
+ *        current values. Only @c delim, @c quote, @c quote_all, and @c flush
+ *        are applied.
+ */
+void csvwriter_setconfig(CsvWriter* writer, CsvWriterConfig config);
+
+/**
+ * @brief Writes one CSV record.
+ * @param writer Writer to write to.
+ * @param fields Array of @p numfields NUL-terminated field strings.
+ * @param numfields Number of fields in @p fields.
+ * @return true on success; false on invalid arguments or write failure.
+ */
 bool csvwriter_write_row(CsvWriter* writer, const char** fields, size_t numfields);
 
-// Free memory used by the CsvWriter and close the file stream.
+/**
+ * @brief Flushes, closes, and frees a writer.
+ * @param writer Writer to free. NULL is a safe no-op.
+ */
 void csvwriter_free(CsvWriter* writer);
 
 #ifdef __cplusplus

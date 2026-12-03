@@ -133,12 +133,20 @@ static DYNARRAY_INLINE bool dynarray_push(dynarray_t* arr, const void* element) 
 }
 
 /**
- * Appends count contiguous elements to the end of the array.
+ * @brief Appends @p count contiguous elements to the end of the array.
+ * @param arr Array to modify. Must not be NULL.
+ * @param elements Source buffer with @p count elements. May be NULL only when
+ *        @p count is zero.
+ * @param count Number of elements to copy.
+ * @return true on success; false on NULL arguments or allocation failure.
  */
 bool dynarray_push_n(dynarray_t* arr, const void* elements, size_t count);
 
 /**
- * Removes and returns the last element from the array.
+ * @brief Removes and optionally returns the last element.
+ * @param arr Array to modify. Must not be NULL.
+ * @param out_element Optional destination for the removed element.
+ * @return true if an element was removed; false when @p arr is NULL or empty.
  */
 static DYNARRAY_INLINE bool dynarray_pop(dynarray_t* arr, void* out_element) {
     if (DYNARRAY_UNLIKELY(arr == NULL || arr->size == 0)) {
@@ -199,8 +207,26 @@ static DYNARRAY_INLINE bool dynarray_set(dynarray_t* arr, size_t index, const vo
     return true;
 }
 
+/**
+ * @brief Ensures capacity for at least @p new_capacity elements.
+ * @param arr Array to grow. Must not be NULL and must be initialized.
+ * @param new_capacity Requested capacity; values below the current size are
+ *        raised to the current size.
+ * @return true on success; false on invalid arguments or allocation failure.
+ */
 bool dynarray_reserve(dynarray_t* arr, size_t new_capacity);
+
+/**
+ * @brief Shrinks the backing buffer to the current element count.
+ * @param arr Array to shrink. Must not be NULL.
+ * @return true on success; false on invalid arguments or allocation failure.
+ */
 bool dynarray_shrink_to_fit(dynarray_t* arr);
+
+/**
+ * @brief Sets the element count to zero without releasing storage.
+ * @param arr Array to clear. NULL is a safe no-op.
+ */
 void dynarray_clear(dynarray_t* arr);
 
 /**

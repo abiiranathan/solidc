@@ -62,7 +62,7 @@ Other platform shims live in `include/platform.h`, `include/wintypes.h`, and `in
 
 ```bash
 make                    # configure (build/) + build, native Release
-make test               # ctest, 35 suites, single-threaded
+make test               # ctest, 40 suites, single-threaded
 make bench              # micro-benchmarks (native only)
 
 # Cross-platform surface — the CI matrix in one command.

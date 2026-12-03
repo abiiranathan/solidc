@@ -1,3 +1,8 @@
+/**
+ * @file types.h
+ * @brief Fixed-width scalar aliases, platform-sized types, and C11 atomics.
+ */
+
 #ifndef SOLIDC_TYPES_H
 #define SOLIDC_TYPES_H
 

@@ -1,5 +1,6 @@
 /**
- * arena.h - High-performance arena allocator
+ * @file arena.h
+ * @brief High-performance arena allocator
  *
  * Pure bump-pointer allocator. Overflow blocks are co-located with their
  * ArenaBlock header (one allocation per block instead of two). Blocks double

@@ -185,7 +185,7 @@ static void test_qsort_structs_and_edges(void) {
         memset(bigs[i].blob, (int)(i & 0xFF), sizeof(bigs[i].blob));
         bigs[i].key = (int)(xrng() >> 40);
     }
-    sol_qsort(bigs, 500, sizeof(Big), cmp_rec16 == NULL ? cmp_paird : big_cmp_helper);
+    sol_qsort(bigs, 500, sizeof(Big), big_cmp_helper);
     for (size_t i = 1; i < 500; i++) ASSERT(bigs[i - 1].key <= bigs[i].key);
 
     printf("PASS qsort structs + edge cases + large elements\n");

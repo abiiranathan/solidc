@@ -1,8 +1,8 @@
 # Containers, hashing, and caches
 
 Headers: `<solidc/swiss_map.h>`, `<solidc/map.h>`, `<solidc/hash.h>`,
-`<solidc/hashset.h>`, `<solidc/list.h>`, `<solidc/slist.h>`,
-`<solidc/trie.h>`, `<solidc/cache.h>`.
+`<solidc/hashset.h>`, `<solidc/heap.h>`, `<solidc/list.h>`,
+`<solidc/slist.h>`, `<solidc/trie.h>`, `<solidc/cache.h>`.
 
 ## Pick one
 
@@ -11,6 +11,7 @@ Headers: `<solidc/swiss_map.h>`, `<solidc/map.h>`, `<solidc/hash.h>`,
 | General map, fast | `SwissMap` (swiss-table, SIMD probe) | key/value stored by pointer |
 | Map with custom hash | `HashMap` (Robin Hood) | key/value stored by pointer |
 | Fixed-size key set | `hashset_t` | **none** (keys copied inline) |
+| Priority queue / min-max heap | `heap_t` (`heap_*`) | **none** (one backing array) |
 | UTF-8 word index | `trie_t` (arena-backed) | arena nodes |
 | Expiring key→value | `cache_t` (sharded seqlock) | slab for large values |
 | Ordered, cheap insert | `list_t` / `slist` | one malloc per node |
@@ -104,6 +105,37 @@ bool       hashset_is_subset/is_proper_subset(const hashset_t* A, const hashset_
 Keys copied inline; `key_size` required. Set-operation results are newly
 allocated and **caller-owned**. Not thread-safe.
 
+## Heap / priority queue (`heap.h`) — binary heap
+
+```c
+typedef int (*heap_cmp_fn)(const void* a, const void* b); /* <0 => a first */
+
+heap_t* heap_create(size_t elem_size, heap_cmp_fn cmp);       /* min-heap */
+heap_t* heap_create_max(size_t elem_size, heap_cmp_fn cmp);   /* max-heap */
+heap_t* heap_create_ex(size_t elem_size, size_t initial_capacity,
+                       heap_cmp_fn cmp, bool max_heap);
+heap_t* heap_create_from(size_t elem_size, heap_cmp_fn cmp,
+                         const void* elements, size_t count, bool max_heap);
+void    heap_destroy(heap_t* h);
+
+bool heap_push(heap_t* h, const void* elem);       /* O(log n) */
+bool heap_pop(heap_t* h, void* out);               /* O(log n), out may be NULL */
+bool heap_peek(const heap_t* h, void* out);        /* O(1) */
+bool heap_pushpop(heap_t* h, const void* elem, void* out);
+bool heap_replace(heap_t* h, const void* elem, void* out);
+bool heap_reserve(heap_t* h, size_t capacity);
+void heap_clear(heap_t* h);
+size_t heap_size/heap_capacity(const heap_t* h);
+bool heap_is_empty(const heap_t* h);
+const void* heap_data(const heap_t* h);            /* array view, not sorted */
+```
+
+Elements are copied by value and the heap owns one contiguous block (plus a
+scratch buffer), so there are no per-element allocations. `cmp` has the qsort
+shape; `heap_create_max` flips priority without changing the comparator.
+`heap_create_from` is Floyd's O(n) heapify. Not thread-safe. `heap_data()`
+exposes the implicit tree for inspection; index 0 is the next element.
+
 ## Linked lists
 
 `list.h` (doubly) — nodes store a copy of the element inline (one malloc/node):
@@ -128,7 +160,7 @@ Push/insert are `void` and silently skip on malloc failure.
 `slist_index_of`, `slist_print_asint/aschar`, `SLIST_FOR_EACH`. No back-pop.
 Both are not thread-safe.
 
-## Trie (`trie.h`) — arena-backed, **no include guard**
+## Trie (`trie.h`) — arena-backed
 
 ```c
 trie_t* trie_create(void);
@@ -147,7 +179,7 @@ const char** trie_autocomplete(const trie_t* t, const char* prefix,
 All nodes live in one internal arena; `trie_destroy` is a single
 `arena_destroy`. `trie_autocomplete` results live in the **caller's arena**
 until `arena_destroy`. `NULL` and 0 results on bad args/not-found. Not
-thread-safe. Because there is no include guard, include it once per TU.
+thread-safe.
 
 ## Cache (`cache.h`) — sharded, seqlock, TTL seconds
 

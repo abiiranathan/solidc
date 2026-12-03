@@ -170,6 +170,14 @@ static void test_csv_writer(void) {
     CsvWriter* writer = csvwriter_new(test_filename);
     CSV_ASSERT_NOT_NULL(writer, "Failed to create CSV writer");
 
+    // Exercise the public configuration macro (declared in csvparser.h) and
+    // verify NULL configuration calls are safe no-ops.
+    CsvWriterConfigure(writer);
+    csvwriter_setconfig(writer, (CsvWriterConfig){.quote_all = true});
+    csv_reader_setconfig(NULL, (CsvReaderConfig){0});
+    CsvReaderConfig empty_cfg = csv_reader_getconfig(NULL);
+    CSV_ASSERT(empty_cfg.delim == '\0' && empty_cfg.quote == '\0', "NULL reader config should be zeroed");
+
     // Write header and data rows
     const char* header_fields[] = {"name", "age"};
     const char* alice_fields[] = {"Alice", "25"};
