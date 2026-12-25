@@ -1,0 +1,33 @@
+<map id="lock_free" name="lock_free">
+<area shape="rect" id="Node000001" title=" " alt="" coords="440,211,521,239"/>
+<area shape="poly" id="edge12_Node000001_Node000001" title=" " alt="" coords="507,196,498,192,481,190,464,191,455,196,453,202,457,211,452,210,448,202,451,193,463,186,481,184,500,187,512,196"/>
+<area shape="rect" id="Node000002" href="$channels_8c.html#a5856b68b0604d54212ff73bdfb9d40eb" title="Frees the channel and its buffer." alt="" coords="276,59,361,87"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="462,197,433,152,413,128,390,107,362,89,361,84,394,103,417,124,437,149,467,197"/>
+<area shape="rect" id="Node000003" href="$chan__patterns_8c.html#ac7d571f3850e5b1007361287e694501d" title="Frees the hub and all subscriber queues." alt="" coords="31,6,171,33"/>
+<area shape="poly" id="edge9_Node000001_Node000003" title=" " alt="" coords="472,195,462,161,446,121,423,81,390,50,365,35,338,24,281,11,223,8,173,11,170,6,223,3,281,6,340,19,368,30,394,45,427,78,451,118,467,160,477,197"/>
+<area shape="rect" id="Node000005" href="$chan__patterns_8c.html#ae18cd566329be5e2abe13da79688a9e6" title="Frees the pool. shutdown() must have been called first." alt="" coords="29,110,173,137"/>
+<area shape="poly" id="edge10_Node000001_Node000005" title=" " alt="" coords="446,202,421,188,391,174,335,157,277,144,173,130,172,125,278,139,337,151,393,169,423,183,451,202"/>
+<area shape="rect" id="Node000006" href="$chan__patterns_8c.html#a9129053474a38b1a4c6268f0cbc218db" title="Starts a worker pool: worker_count threads consuming from one shared work channel." alt="" coords="29,162,173,189"/>
+<area shape="poly" id="edge11_Node000001_Node000006" title=" " alt="" coords="423,208,392,202,277,187,174,180,173,175,278,182,392,197,428,207"/>
+<area shape="rect" id="Node000007" href="$channels_8c.html#a7dd2def9cdc33b742b31305b58f041a5" title="Creates a channel carrying values of value_size bytes each." alt="" coords="275,211,362,239"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="422,226,362,227,361,222,427,224"/>
+<area shape="rect" id="Node000009" href="$map_8c.html#a4dd0e5b5bd6a449c76d5e1aaf95e56b4" title="Destroys a map and releases its internal storage." alt="" coords="265,263,372,291"/>
+<area shape="poly" id="edge13_Node000001_Node000009" title=" " alt="" coords="423,243,365,265,363,260,428,241"/>
+<area shape="rect" id="Node000010" href="$map__swiss_8c.html#a355fab54e2f219846e2cc71fd37f7855" title="Destroys a Swiss map and releases its storage." alt="" coords="262,315,375,343"/>
+<area shape="poly" id="edge14_Node000001_Node000010" title=" " alt="" coords="458,248,429,279,393,304,368,317,366,312,391,300,425,275,454,251"/>
+<area shape="rect" id="Node000011" href="$threadpool_8c.html#a87dcbf4e1f2c693ff3252d0dc4608161" title="Create a new thread pool." alt="" coords="31,416,171,444"/>
+<area shape="poly" id="edge15_Node000001_Node000011" title=" " alt="" coords="479,252,472,296,457,346,432,394,414,415,393,432,364,448,332,458,299,463,265,464,202,459,148,447,149,442,202,453,266,459,298,458,331,453,362,443,391,428,411,411,427,391,452,344,467,295,475,256"/>
+<area shape="rect" id="Node000012" href="$threadpool_8c.html#a9d3ae515204c1f045e1572a7440f1479" title="Drain all pending tasks, stop all workers, and free the pool." alt="" coords="245,391,392,419"/>
+<area shape="poly" id="edge17_Node000001_Node000012" title=" " alt="" coords="467,251,436,304,394,356,370,376,346,393,344,388,367,372,390,352,432,301,462,254"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="258,60,161,36,160,31,263,57"/>
+<area shape="rect" id="Node000004" href="$chan__patterns_8c.html#a7a1ca0d4e1aee1a4e1c63ed6e88317b6" title="Removes a subscriber and destroys its queue (pending values are discarded)." alt="" coords="5,58,197,85"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="258,74,198,74,196,70,262,71"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="258,88,165,111,162,107,262,84"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="284,98,246,125,198,151,165,163,162,159,196,146,243,121,288,94"/>
+<area shape="poly" id="edge8_Node000007_Node000006" title=" " alt="" coords="258,213,166,193,165,187,262,210"/>
+<area shape="rect" id="Node000008" href="$chan__patterns_8c.html#ad997191d3a6949fa481bda0110363c2b" title="Registers a subscriber and returns its id." alt="" coords="13,214,189,241"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="257,227,190,229,188,224,262,224"/>
+<area shape="poly" id="edge16_Node000011_Node000011" title=" " alt="" coords="137,401,125,397,101,395,78,397,66,402,63,407,69,416,63,416,58,407,62,398,77,392,101,390,127,392,142,401"/>
+<area shape="poly" id="edge18_Node000012_Node000011" title=" " alt="" coords="226,416,172,425,171,419,232,415"/>
+<area shape="poly" id="edge19_Node000012_Node000012" title=" " alt="" coords="344,375,336,372,318,370,302,371,293,376,291,382,295,391,290,389,285,382,289,373,300,366,318,364,338,367,350,376"/>
+</map>

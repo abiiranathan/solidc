@@ -1,0 +1,7 @@
+<map id="trie_destroy" name="trie_destroy">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,29,105,57"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="27,29,23,20,27,11,38,5,55,3,73,5,85,13,79,14,71,10,55,8,39,10,31,14,29,20,33,29"/>
+<area shape="rect" id="Node000002" href="$arena_8c.html#a4080ee61ac1a0f9e510cb22e1caefbca" title="Releases all arena resources: overflow blocks are offered to the thread&#45;local recycle bin,..." alt="" coords="153,29,267,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="105,41,140,43,134,43,105,46"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="182,28,178,20,182,11,192,5,210,3,228,5,239,14,234,13,226,10,210,8,194,10,186,14,183,20,187,30"/>
+</map>

@@ -1,0 +1,6 @@
+<map id="flag_parser_free" name="flag_parser_free">
+<area shape="rect" id="Node000001" title="Free a flag parser and all associated resources." alt="" coords="5,29,132,57"/>
+<area shape="rect" id="Node000002" href="$arena_8c.html#a4080ee61ac1a0f9e510cb22e1caefbca" title="Releases all arena resources: overflow blocks are offered to the thread&#45;local recycle bin,..." alt="" coords="180,29,294,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="132,41,166,43,161,43,132,46"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="207,28,203,20,206,11,218,5,237,3,257,5,269,14,264,14,255,10,237,8,220,10,210,15,208,20,212,30"/>
+</map>
