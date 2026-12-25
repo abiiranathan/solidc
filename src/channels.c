@@ -29,6 +29,8 @@ struct Channel {
     size_t count;       /* number of buffered values                 */
 
     bool closed;
+    size_t waiting_receivers;
+    size_t waiting_senders;
 
     Lock lock;
     Condition not_empty; /* signaled on send / close */
@@ -116,7 +118,7 @@ ChanStatus chan_send(Channel* c, const void* value) {
     size_t tail = (c->head + c->count) & (c->capacity - 1);
     memcpy(c->buf + tail * c->value_size, value, c->value_size);
     c->count++;
-    cond_signal(&c->not_empty);
+    if (c->waiting_receivers) cond_signal(&c->not_empty);
     st = CHAN_OK;
 
 out:
@@ -139,7 +141,7 @@ ChanStatus chan_try_send(Channel* c, const void* value) {
         size_t tail = (c->head + c->count) & (c->capacity - 1);
         memcpy(c->buf + tail * c->value_size, value, c->value_size);
         c->count++;
-        cond_signal(&c->not_empty);
+        if (c->waiting_receivers) cond_signal(&c->not_empty);
         st = CHAN_OK;
     }
     lock_release(&c->lock);
@@ -155,7 +157,7 @@ ChanStatus chan_try_recv(Channel* c, void* out) {
         memcpy(out, c->buf + c->head * c->value_size, c->value_size);
         c->head = (c->head + 1) & (c->capacity - 1);
         c->count--;
-        cond_signal(&c->not_full);
+        if (c->waiting_senders) cond_signal(&c->not_full);
         st = CHAN_OK;
     } else {
         st = c->closed ? CHAN_CLOSED : CHAN_EMPTY;
@@ -174,7 +176,7 @@ ChanStatus chan_recv_timeout(Channel* c, void* out, int timeout_ms) {
             memcpy(out, c->buf + c->head * c->value_size, c->value_size);
             c->head = (c->head + 1) & (c->capacity - 1);
             c->count--;
-            cond_signal(&c->not_full);
+            if (c->waiting_senders) cond_signal(&c->not_full);
             st = CHAN_OK;
             break;
         }
@@ -186,7 +188,10 @@ ChanStatus chan_recv_timeout(Channel* c, void* out, int timeout_ms) {
             st = CHAN_TIMEOUT;
             break;
         }
-        if (cond_wait_timeout(&c->not_empty, &c->lock, timeout_ms) != 0) {
+        c->waiting_receivers++;
+        int wr = cond_wait_timeout(&c->not_empty, &c->lock, timeout_ms);
+        c->waiting_receivers--;
+        if (wr != 0) {
             /* Timed out (or rare spurious failure): re-check state once so a
              * value racing with the timeout is still delivered. */
             if (c->count > 0) continue;
@@ -208,8 +213,8 @@ ChanStatus chan_close(Channel* c) {
         st = CHAN_CLOSED; /* idempotent */
     } else {
         c->closed = true;
-        cond_broadcast(&c->not_empty);
-        cond_broadcast(&c->not_full);
+        if (c->waiting_receivers) cond_broadcast(&c->not_empty);
+        if (c->waiting_senders) cond_broadcast(&c->not_full);
     }
     lock_release(&c->lock);
     return st;

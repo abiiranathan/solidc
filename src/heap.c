@@ -52,41 +52,63 @@ static inline bool heap_less(const heap_t* h, const void* a, const void* b) {
  * down into the hole, so each level costs one element move instead of a
  * three-way swap.
  */
-static void heap_sift_up(heap_t* h, size_t index) {
-    memcpy(h->scratch, heap_at(h, index), h->elem_size);
+static void heap_sift_up(heap_t* h, size_t index, const void* value) {
+    unsigned char* data = h->data;
+    unsigned char* scratch = h->scratch;
+    const size_t es = h->elem_size;
+    const heap_cmp_fn cmp = h->cmp;
+    const bool max_heap = h->max_heap;
+
+    memcpy(scratch, value, es);
     while (index > 0) {
-        const size_t parent = (index - 1) / 2;
-        if (!heap_less(h, h->scratch, heap_at(h, parent))) break;
-        memcpy(heap_at(h, index), heap_at(h, parent), h->elem_size);
+        const size_t parent = (index - 1) >> 1;
+        unsigned char* pptr = data + parent * es;
+        const int order = cmp(scratch, pptr);
+        if (!(max_heap ? order > 0 : order < 0)) break;
+        memcpy(data + index * es, pptr, es);
         index = parent;
     }
-    memcpy(heap_at(h, index), h->scratch, h->elem_size);
+    memcpy(data + index * es, scratch, es);
 }
 
 /**
  * Restores the heap property by moving the element at @p index toward the
  * leaves, again moving children into a hole rather than swapping.
  */
-static void heap_sift_down(heap_t* h, size_t index) {
-    memcpy(h->scratch, heap_at(h, index), h->elem_size);
+static void heap_sift_down(heap_t* h, size_t index, const void* replacement) {
+    unsigned char* data = h->data;
+    unsigned char* scratch = h->scratch;
+    const size_t es = h->elem_size;
+    const size_t size = h->size;
+    const heap_cmp_fn cmp = h->cmp;
+    const bool max_heap = h->max_heap;
+
+    memcpy(scratch, replacement, es);
 
     for (;;) {
-        if (index > (SIZE_MAX - 1) / 2) break;
         const size_t left = index * 2 + 1;
-        if (left >= h->size) break;
+        if (left >= size) break;
 
-        size_t best = left;
+        unsigned char* lptr = data + left * es;
+        unsigned char* best = lptr;
+        size_t best_idx = left;
         const size_t right = left + 1;
-        if (right < h->size && heap_less(h, heap_at(h, right), heap_at(h, left))) {
-            best = right;
+        if (right < size) {
+            unsigned char* rptr = lptr + es;
+            const int order = cmp(rptr, lptr);
+            if (max_heap ? order > 0 : order < 0) {
+                best = rptr;
+                best_idx = right;
+            }
         }
 
-        if (!heap_less(h, heap_at(h, best), h->scratch)) break;
-        memcpy(heap_at(h, index), heap_at(h, best), h->elem_size);
-        index = best;
+        const int order = cmp(best, scratch);
+        if (!(max_heap ? order > 0 : order < 0)) break;
+        memcpy(data + index * es, best, es);
+        index = best_idx;
     }
 
-    memcpy(heap_at(h, index), h->scratch, h->elem_size);
+    memcpy(data + index * es, scratch, es);
 }
 
 /** Grows storage to at least @p needed slots (1.5x geometric growth). */
@@ -150,7 +172,7 @@ heap_t* heap_create_from(size_t elem_size, heap_cmp_fn cmp, const void* elements
         /* Floyd's bottom-up heapify: leaves are already valid heaps. */
         for (size_t i = count / 2; i > 0;) {
             --i;
-            heap_sift_down(h, i);
+            heap_sift_down(h, i, heap_at(h, i));
         }
     }
     return h;
@@ -181,9 +203,8 @@ bool heap_push(heap_t* h, const void* elem) {
 
     if (h->size == h->capacity && !heap_grow(h, h->size + 1)) return false;
 
-    memcpy(heap_at(h, h->size), elem, h->elem_size);
     ++h->size;
-    heap_sift_up(h, h->size - 1);
+    heap_sift_up(h, h->size - 1, elem);
     return true;
 }
 
@@ -194,8 +215,7 @@ bool heap_pop(heap_t* h, void* out) {
 
     --h->size;
     if (h->size > 0) {
-        memcpy(h->data, heap_at(h, h->size), h->elem_size);
-        heap_sift_down(h, 0);
+        heap_sift_down(h, 0, heap_at(h, h->size));
     }
     return true;
 }
@@ -221,8 +241,7 @@ bool heap_pushpop(heap_t* h, const void* elem, void* out) {
     }
 
     if (out != NULL) memcpy(out, h->data, h->elem_size);
-    memcpy(h->data, elem, h->elem_size);
-    heap_sift_down(h, 0);
+    heap_sift_down(h, 0, elem);
     return true;
 }
 
@@ -230,8 +249,7 @@ bool heap_replace(heap_t* h, const void* elem, void* out) {
     if (h == NULL || elem == NULL || h->size == 0) return false;
 
     if (out != NULL) memcpy(out, h->data, h->elem_size);
-    memcpy(h->data, elem, h->elem_size);
-    heap_sift_down(h, 0);
+    heap_sift_down(h, 0, elem);
     return true;
 }
 

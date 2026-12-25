@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/home/nabiizy/Code/C/solidc/build/benchmarks/math_micro':
+
+       410,108,984      cycles:u                                                              
+     1,050,984,172      instructions:u                                                        
+        68,987,202      branches:u                                                            
+           330,072      branch-misses:u                                                       
+            22,592      cache-misses:u                                                        
+
+       0.121075323 seconds time elapsed
+
+       0.117954000 seconds user
+       0.001952000 seconds sys
+
+

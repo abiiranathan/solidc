@@ -254,10 +254,11 @@ void arena_init(Arena* a, void* buf, size_t size) {
     a->first_block.next = NULL;
 
     a->head = &a->first_block;
-    a->head_base = a->head->base;
+    a->head_base = a->first_block.base;
+    a->head_end = a->first_block.end;
     a->current_block = a->head;
     a->curr = a->head_base;
-    a->end = a->head->end;
+    a->end = a->head_end;
     a->total_committed = size;
 }
 

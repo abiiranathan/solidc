@@ -659,8 +659,8 @@ static FlagStatus parse_value(FlagParser* fp, Flag* flag, const char* str) {
             break;
         }
         case TYPE_CHAR:
-            if (!str || strlen(str) == 0) return FLAG_ERROR_MISSING_VALUE;
-            if (strlen(str) != 1) return FLAG_ERROR_INVALID_ARGUMENT;
+            if (!str || str[0] == '\0') return FLAG_ERROR_MISSING_VALUE;
+            if (str[1] != '\0') return FLAG_ERROR_INVALID_ARGUMENT;
             *(char*)flag->value_ptr = str[0];
             break;
         case TYPE_STRING:

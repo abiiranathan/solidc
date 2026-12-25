@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/swiss_micro':
+
+     4,603,960,210      cycles:u                                                              
+     2,669,289,794      instructions:u                                                        
+       459,180,475      branches:u                                                            
+         4,885,948      branch-misses:u                                                       
+        83,661,053      cache-misses:u                                                        
+
+       1.337018769 seconds time elapsed
+
+       1.187420000 seconds user
+       0.133383000 seconds sys
+
+

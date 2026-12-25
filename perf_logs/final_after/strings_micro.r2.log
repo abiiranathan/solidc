@@ -1,0 +1,33 @@
+== cstr ==
+append_char (1..2M)                      3.93 ns/op
+append_len 16B                          11.48 ns/op
+cstr_find (needle@480)                  41.03 ns/op
+cstr_replace_all                       959.31 ns/op
+cstr_lower 4KB                         542.31 ns/op
+cstr_trim                               36.20 ns/op
+
+== str.h ==
+str_find (needle@480)                   39.91 ns/op
+str_trim                                18.90 ns/op
+str_split 8 parts                      203.25 ns/op
+str_replace_all                         44.85 ns/op
+
+== strsim ==
+levenshtein ~43B                       227.13 ns/op
+jaro_winkler ~82B                     1265.49 ns/op
+cosine ~82B                            376.06 ns/op
+jaccard_bigram ~82B                    412.00 ns/op
+damerau_levenshtein 26B               2420.81 ns/op
+
+== str_to_num ==
+str_to_i64                              21.56 ns/op
+str_to_i32                              17.94 ns/op
+str_to_double                          144.64 ns/op
+str_to_bool                              9.07 ns/op
+
+== unicode ==
+utf8_count_codepoints 256B              56.48 ns/op
+utf8_count_codepoints utf8              48.97 ns/op
+is_valid_utf8 256B ascii                15.69 ns/op
+is_valid_utf8 mixed utf8               188.42 ns/op
+utf8_toupper+lower mixed               969.52 ns/op

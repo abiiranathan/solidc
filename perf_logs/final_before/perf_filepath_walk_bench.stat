@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/filepath_walk_bench':
+
+       121,949,556      cycles:u                                                              
+       160,977,068      instructions:u                                                        
+        40,229,309      branches:u                                                            
+           196,118      branch-misses:u                                                       
+           203,683      cache-misses:u                                                        
+
+       0.442680150 seconds time elapsed
+
+       0.035277000 seconds user
+       0.396999000 seconds sys
+
+

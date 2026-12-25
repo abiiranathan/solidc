@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/home/nabiizy/Code/C/solidc/build/benchmarks/map_micro':
+
+       788,710,605      cycles:u                                                              
+     1,529,830,777      instructions:u                                                        
+       285,376,849      branches:u                                                            
+         1,767,074      branch-misses:u                                                       
+        11,618,852      cache-misses:u                                                        
+
+       0.319548694 seconds time elapsed
+
+       0.226642000 seconds user
+       0.089935000 seconds sys
+
+

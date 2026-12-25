@@ -1,0 +1,12 @@
+== CRC32: slice-by-sixteen vs bitwise reference, plus HW CRC-32C ==
+crc32-slice16       64 B     2000000 it      26.3 ns/op     2430.4 MB/s  (sink 00000000)
+crc32-bitwise       64 B      200000 it     581.8 ns/op      110.0 MB/s  (sink 00000000)
+crc32-slice16    65536 B        5000 it   26328.2 ns/op     2489.2 MB/s  (sink 00000000)
+crc32-bitwise    65536 B         300 it  590646.1 ns/op      111.0 MB/s  (sink 00000000)
+crc32c-hw/sw       64 B     2000000 it       6.5 ns/op     9915.2 MB/s  (sink 00000000)
+crc32c-hw/sw    65536 B        5000 it    6498.0 ns/op    10085.6 MB/s  (sink 00000000)
+== Other 32-bit hashes on 64-byte inputs ==
+murmur3            64 B     2000000 it      32.6 ns/op
+xxh32              64 B     2000000 it      14.2 ns/op  (sink db772c71)
+== String hashes over short keys ==
+djb2+fnv1a     avg      3.4 ns/key-pair  (acc 403799325550000)

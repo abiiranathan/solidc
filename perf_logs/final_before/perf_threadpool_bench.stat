@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/threadpool_bench':
+
+    53,329,517,215      cycles:u                                                              
+    60,454,597,072      instructions:u                                                        
+     4,072,236,279      branches:u                                                            
+         6,694,306      branch-misses:u                                                       
+         4,238,792      cache-misses:u                                                        
+
+       7.224443462 seconds time elapsed
+
+      16.057902000 seconds user
+       0.283150000 seconds sys
+
+

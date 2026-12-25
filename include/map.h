@@ -58,6 +58,15 @@ typedef bool (*KeyCmpFunction)(const void* key1, const void* key2);
 typedef void (*KeyFreeFunction)(void* key);
 typedef void (*ValueFreeFunction)(void* value);
 
+/** Known built-in key comparator kinds used to inline the comparison. */
+enum MapKeyCompareKind {
+    MAP_KEY_COMPARE_DEFAULT = 0, /**< Use the key_compare function pointer. */
+    MAP_KEY_COMPARE_INT = 1,     /**< key_compare_int() semantics. */
+    MAP_KEY_COMPARE_FLOAT = 2,   /**< key_compare_float() semantics. */
+    MAP_KEY_COMPARE_DOUBLE = 3,  /**< key_compare_double() semantics. */
+    MAP_KEY_COMPARE_STR = 4,     /**< key_compare_char_ptr() semantics. */
+};
+
 typedef struct {
     size_t initial_capacity;       // Initial size of the map. If zero, the default size
                                    // is used.
@@ -67,12 +76,17 @@ typedef struct {
                                    // free from libc.
     float max_load_factor;         // Optional: When to resize (default 0.75)
     HashFunction hash_func;        // Optional: Custom hash function
+    uint8_t key_compare_kind;      // Optional: one of MapKeyCompareKind (0 = generic)
 } MapConfig;
 
-#define MapConfigInt    (&(MapConfig){.key_compare = key_compare_int})
-#define MapConfigFloat  (&(MapConfig){.key_compare = key_compare_float})
-#define MapConfigDouble (&(MapConfig){.key_compare = key_compare_double})
-#define MapConfigStr    (&(MapConfig){.key_compare = key_compare_char_ptr})
+#define MapConfigInt \
+    (&(MapConfig){.key_compare = key_compare_int, .key_compare_kind = MAP_KEY_COMPARE_INT})
+#define MapConfigFloat \
+    (&(MapConfig){.key_compare = key_compare_float, .key_compare_kind = MAP_KEY_COMPARE_FLOAT})
+#define MapConfigDouble \
+    (&(MapConfig){.key_compare = key_compare_double, .key_compare_kind = MAP_KEY_COMPARE_DOUBLE})
+#define MapConfigStr \
+    (&(MapConfig){.key_compare = key_compare_char_ptr, .key_compare_kind = MAP_KEY_COMPARE_STR})
 
 // Generic map implementation using xxhash as the hash function.
 typedef struct hash_map HashMap;

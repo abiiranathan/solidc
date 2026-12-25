@@ -1,0 +1,5 @@
+File/Path Micro-Benchmarks (best of runs)
+  readall 128MB :     2.26 GB/s
+  copy    128MB :     3.18 GB/s
+  basename+extension pair :   34.4 ns
+  extension edge cases    : ok

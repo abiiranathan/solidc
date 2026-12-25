@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/hash_micro':
+
+     2,186,059,969      cycles:u                                                              
+     4,196,370,324      instructions:u                                                        
+       187,760,281      branches:u                                                            
+            25,635      branch-misses:u                                                       
+           151,360      cache-misses:u                                                        
+
+       0.599553445 seconds time elapsed
+
+       0.593345000 seconds user
+       0.001975000 seconds sys
+
+

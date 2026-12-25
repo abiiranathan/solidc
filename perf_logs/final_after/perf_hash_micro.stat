@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/home/nabiizy/Code/C/solidc/build/benchmarks/hash_micro':
+
+     1,722,668,183      cycles:u                                                              
+     2,751,771,019      instructions:u                                                        
+       178,429,972      branches:u                                                            
+            18,281      branch-misses:u                                                       
+            96,261      cache-misses:u                                                        
+
+       0.462278426 seconds time elapsed
+
+       0.459026000 seconds user
+       0.000000000 seconds sys
+
+

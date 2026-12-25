@@ -1,0 +1,39 @@
+Threadpool Benchmark Results
+============================
+Tasks: 1000000, Runs: 1, Submit batch size: 1024
+
+Testing with 1 thread:
+  Running benchmark 1/1... Complete
+  Run 1: 284122.49 tasks/sec, 3.5196 µs/task, 3.5196 sec
+
+Testing with 2 threads:
+  Running benchmark 1/1... Complete
+  Run 1: 541792.30 tasks/sec, 1.8457 µs/task, 1.8457 sec
+
+Testing with 4 threads:
+  Running benchmark 1/1... Complete
+  Run 1: 1000274.55 tasks/sec, 0.9997 µs/task, 0.9997 sec
+
+Testing with 8 threads:
+  Running benchmark 1/1... Complete
+  Run 1: 1639861.86 tasks/sec, 0.6098 µs/task, 0.6098 sec
+
+Summary Results:
+┌─────────────┬─────────────────┬─────────────────┬─────────────────┬─────────────────┐
+│   Threads   │   Throughput    │   Avg Latency   │   Elapsed Time  │   Efficiency    │
+│             │   (tasks/sec)   │     (µs/task)   │      (sec)      │       (%)       │
+├─────────────┼─────────────────┼─────────────────┼─────────────────┼─────────────────┤
+│      1      │        284122.49     │         3.5196    │         3.5196    │         100.00    │
+├─────────────┼─────────────────┼─────────────────┼─────────────────┼─────────────────┤
+│      2      │        541792.30     │         1.8457    │         1.8457    │          95.34    │
+├─────────────┼─────────────────┼─────────────────┼─────────────────┼─────────────────┤
+│      4      │       1000274.55     │         0.9997    │         0.9997    │          88.01    │
+├─────────────┼─────────────────┼─────────────────┼─────────────────┼─────────────────┤
+│      8      │       1639861.86     │         0.6098    │         0.6098    │          72.15    │
+└─────────────┴─────────────────┴─────────────────┴─────────────────┴─────────────────┘
+
+Scaling Analysis:
+================
+2 threads: 1.91x speedup (95.34% efficiency)
+4 threads: 3.52x speedup (88.01% efficiency)
+8 threads: 5.77x speedup (72.15% efficiency)

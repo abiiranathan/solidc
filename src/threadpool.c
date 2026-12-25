@@ -1,5 +1,5 @@
 #ifndef _GNU_SOURCE
-    #define _GNU_SOURCE
+#define _GNU_SOURCE
 #endif
 
 /* ============================================================================
@@ -160,28 +160,28 @@
 #include <time.h>
 
 #ifdef _WIN32
-    #include "../include/platform.h"
-    #define thread_yield() SwitchToThread()
+#include "../include/platform.h"
+#define thread_yield() SwitchToThread()
 #else
-    #include <sched.h>
-    #include <unistd.h>
-    #define thread_yield() sched_yield()
+#include <sched.h>
+#include <unistd.h>
+#define thread_yield() sched_yield()
 #endif
 
 /* ── Hardware hints ──────────────────────────────────────────────────────── */
 #ifndef cpu_relax
-    #if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
-        #if defined(_MSC_VER)
-            #include <intrin.h>
-            #define cpu_relax() _mm_pause()
-        #else
-            #define cpu_relax() __builtin_ia32_pause()
-        #endif
-    #elif defined(__aarch64__) || defined(__arm__)
-        #define cpu_relax() __asm__ __volatile__("yield" ::: "memory")
-    #else
-        #define cpu_relax() ((void)0)
-    #endif
+#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
+#if defined(_MSC_VER)
+#include <intrin.h>
+#define cpu_relax() _mm_pause()
+#else
+#define cpu_relax() __builtin_ia32_pause()
+#endif
+#elif defined(__aarch64__) || defined(__arm__)
+#define cpu_relax() __asm__ __volatile__("yield" ::: "memory")
+#else
+#define cpu_relax() ((void)0)
+#endif
 #endif
 
 #define DEQUE_SIZE    (1u << 14) /* 16384 slots per private deque */
@@ -190,7 +190,7 @@
 #define GLOBAL_Q_MASK (GLOBAL_Q_SIZE - 1)
 
 #ifndef BATCH_SIZE
-    #define BATCH_SIZE 64
+#define BATCH_SIZE 256
 #endif
 
 #define PENDING_FLUSH_BATCH 64
@@ -234,6 +234,7 @@ typedef struct {
     CACHE_ALIGNED atomic_uint tail;
     CACHE_ALIGNED Task tasks[GLOBAL_Q_SIZE];
     Condition not_full;
+    atomic_size_t waiting_producers;
     struct Threadpool* pool;
 } GlobalQueue;
 
@@ -294,6 +295,7 @@ static void gq_init(GlobalQueue* gq, struct Threadpool* pool) {
     cond_init(&gq->not_full);
     atomic_store_explicit(&gq->head, 0, memory_order_relaxed);
     atomic_store_explicit(&gq->tail, 0, memory_order_relaxed);
+    atomic_store_explicit(&gq->waiting_producers, 0, memory_order_relaxed);
     gq->pool = pool;
 }
 
@@ -320,7 +322,9 @@ static bool gq_push(GlobalQueue* gq, Task task) {
             return false;
         }
         unpark_all(gq->pool); /* Bug #7: wake consumers before sleeping full */
+        atomic_fetch_add_explicit(&gq->waiting_producers, 1, memory_order_relaxed);
         cond_wait(&gq->not_full, &gq->mutex);
+        atomic_fetch_sub_explicit(&gq->waiting_producers, 1, memory_order_relaxed);
     }
 
     uint32_t h = atomic_load_explicit(&gq->head, memory_order_relaxed);
@@ -335,7 +339,8 @@ static bool gq_push(GlobalQueue* gq, Task task) {
  * NULL function slots are silently skipped so callers may pass sparse
  * arrays.  The return value counts only tasks actually enqueued, which
  * keeps num_pending credit/debit balanced at every call site. */
-static size_t gq_push_batch_direct(GlobalQueue* gq, void (**functions)(void*), void** args, size_t count) {
+static size_t gq_push_batch_direct(GlobalQueue* gq, void (**functions)(void*), void** args,
+                                   size_t count) {
     size_t done = 0;   /* caller-array slots consumed                   */
     size_t pushed = 0; /* non-NULL tasks actually enqueued (returned)   */
 
@@ -362,7 +367,9 @@ static size_t gq_push_batch_direct(GlobalQueue* gq, void (**functions)(void*), v
              * and broadcast not_full back to us.
              */
             unpark_all(gq->pool);
+            atomic_fetch_add_explicit(&gq->waiting_producers, 1, memory_order_relaxed);
             cond_wait(&gq->not_full, &gq->mutex);
+            atomic_fetch_sub_explicit(&gq->waiting_producers, 1, memory_order_relaxed);
         }
 
         uint32_t h = atomic_load_explicit(&gq->head, memory_order_relaxed);
@@ -420,7 +427,9 @@ static int gq_pull_batch(GlobalQueue* gq, Task* out, size_t max) {
     }
     atomic_store_explicit(&gq->tail, (t + (uint32_t)to_take) & GLOBAL_Q_MASK, memory_order_release);
 
-    cond_broadcast(&gq->not_full);
+    if (atomic_load_explicit(&gq->waiting_producers, memory_order_relaxed) != 0) {
+        cond_broadcast(&gq->not_full);
+    }
     lock_release(&gq->mutex);
     return (int)to_take;
 }
@@ -482,8 +491,8 @@ static inline bool deque_pop_bottom(WorkStealDeque* dq, Task* out) {
     if (b == t) {
         *out = dq->tasks[b & DEQUE_MASK];
         size_t expected = t;
-        bool won = atomic_compare_exchange_strong_explicit(&dq->top, &expected, t + 1, memory_order_seq_cst,
-                                                           memory_order_relaxed);
+        bool won = atomic_compare_exchange_strong_explicit(
+            &dq->top, &expected, t + 1, memory_order_seq_cst, memory_order_relaxed);
         atomic_store_explicit(&dq->bottom, b + 1, memory_order_relaxed);
         return won;
     }
@@ -507,7 +516,8 @@ static inline StealResult deque_steal_top(WorkStealDeque* dq, Task* out) {
 
     *out = dq->tasks[t & DEQUE_MASK];
 
-    if (!atomic_compare_exchange_strong_explicit(&dq->top, &t, t + 1, memory_order_seq_cst, memory_order_relaxed)) {
+    if (!atomic_compare_exchange_strong_explicit(&dq->top, &t, t + 1, memory_order_seq_cst,
+                                                 memory_order_relaxed)) {
         return STEAL_ABORT;
     }
     return STEAL_SUCCESS;
@@ -703,7 +713,8 @@ static void* worker_thread(void* arg) {
         if (local_done) {
             size_t done = local_done;
             local_done = 0;
-            size_t pending = atomic_fetch_sub_explicit(&pool->num_pending, done, memory_order_acq_rel) - done;
+            size_t pending =
+                atomic_fetch_sub_explicit(&pool->num_pending, done, memory_order_acq_rel) - done;
             if (pending == 0) {
                 lock_acquire(&pool->idle_lock);
                 if (atomic_load_explicit(&pool->num_pending, memory_order_relaxed) == 0) {
@@ -744,7 +755,8 @@ static void* worker_thread(void* arg) {
         if (++local_done >= PENDING_FLUSH_BATCH) {
             size_t done = local_done;
             local_done = 0;
-            size_t pending = atomic_fetch_sub_explicit(&pool->num_pending, done, memory_order_acq_rel) - done;
+            size_t pending =
+                atomic_fetch_sub_explicit(&pool->num_pending, done, memory_order_acq_rel) - done;
             if (pending == 0) {
                 lock_acquire(&pool->idle_lock);
                 if (atomic_load_explicit(&pool->num_pending, memory_order_relaxed) == 0) {
@@ -888,7 +900,8 @@ bool threadpool_submit(Threadpool* pool, void (*function)(void*), void* arg) {
  * wakeup is what keeps light-task throughput scaling instead of one worker
  * draining everything serially.
  */
-size_t threadpool_submit_batch(Threadpool* pool, void (**functions)(void*), void** args, size_t count) {
+size_t threadpool_submit_batch(Threadpool* pool, void (**functions)(void*), void** args,
+                               size_t count) {
     if (!pool || !functions || count == 0) return 0;
 
     if (tls_worker_index != SIZE_MAX) {
@@ -901,7 +914,8 @@ size_t threadpool_submit_batch(Threadpool* pool, void (**functions)(void*), void
             if (deque_push_bottom(&pool->workers[tls_worker_index]->deque, task)) {
                 pushed++;
             } else {
-                pushed += gq_push_batch_direct(&pool->gq, &functions[i], args ? &args[i] : NULL, count - i);
+                pushed += gq_push_batch_direct(&pool->gq, &functions[i], args ? &args[i] : NULL,
+                                               count - i);
                 break;
             }
         }

@@ -7,8 +7,9 @@
 
 #include "strsim.h"
 
-#include <errno.h>  /* for ENOMEM */
-#include <math.h>   /* for sqrt */
+#include <errno.h> /* for ENOMEM */
+#include <math.h>  /* for sqrt */
+#include <stdbool.h>
 #include <stdint.h> /* for uint64_t */
 #include <stdlib.h> /* for malloc, calloc, free */
 #include <string.h> /* for strlen, memset */
@@ -26,21 +27,6 @@
 /* -------------------------------------------------------------------------
  * Internal helpers
  * ------------------------------------------------------------------------- */
-
-/**
- * Populates a term-frequency vector @p tf for the given string @p s.
- * Each entry tf[c] holds the count of byte value c in s.
- *
- * @param s   NUL-terminated input string.
- * @param tf  Output array of length ALPHABET_SIZE, zeroed by the caller.
- */
-static void build_tf(const char* s, uint64_t tf[ALPHABET_SIZE]) {
-    for (; *s != '\0'; ++s) {
-        /* Cast to unsigned char before widening to avoid sign-extension on
-         * platforms where char is signed. */
-        tf[(unsigned char)*s]++;
-    }
-}
 
 /** Returns the smaller of two size_t values. */
 static inline size_t min2(size_t a, size_t b) { return (a < b) ? a : b; }
@@ -64,11 +50,11 @@ int strsim_cosine(const char* a, const char* b, double* out_similarity) {
         return -2;
     }
 
-    uint64_t tf_a[ALPHABET_SIZE] = {0};
-    uint64_t tf_b[ALPHABET_SIZE] = {0};
+    uint32_t tf_a[ALPHABET_SIZE] = {0};
+    uint32_t tf_b[ALPHABET_SIZE] = {0};
 
-    build_tf(a, tf_a);
-    build_tf(b, tf_b);
+    for (const unsigned char* p = (const unsigned char*)a; *p; ++p) tf_a[*p]++;
+    for (const unsigned char* p = (const unsigned char*)b; *p; ++p) tf_b[*p]++;
 
     /*
      * Accumulate the dot product and the squared norms using 64-bit integers
@@ -79,9 +65,10 @@ int strsim_cosine(const char* a, const char* b, double* out_similarity) {
     uint64_t norm2_b = 0;
 
     for (int i = 0; i < ALPHABET_SIZE; ++i) {
-        dot += tf_a[i] * tf_b[i];
-        norm2_a += tf_a[i] * tf_a[i];
-        norm2_b += tf_b[i] * tf_b[i];
+        uint64_t x = tf_a[i], y = tf_b[i];
+        dot += x * y;
+        norm2_a += x * x;
+        norm2_b += y * y;
     }
 
     /* Both strings are non-empty, so each norm is guaranteed > 0. */
@@ -315,9 +302,10 @@ int strsim_damerau_levenshtein(const char* a, const char* b, size_t* out_distanc
                 cost_trans = d[i1 * cols + j1] + (i - i1 - 1) + 1 + (j - j1 - 1);
             }
 
-            d[(i + 1) * cols + (j + 1)] = min3(min2(cost_sub, cost_del), min2(cost_ins, cost_trans),
-                                               /* sentinel; min3/min2 are just helpers, this keeps it clean */
-                                               INF);
+            d[(i + 1) * cols + (j + 1)] =
+                min3(min2(cost_sub, cost_del), min2(cost_ins, cost_trans),
+                     /* sentinel; min3/min2 are just helpers, this keeps it clean */
+                     INF);
         }
 
         last_b[ca] = i; /* record that a[i-1] was last seen at row i */
@@ -332,6 +320,9 @@ int strsim_damerau_levenshtein(const char* a, const char* b, size_t* out_distanc
  * Jaro-Winkler similarity
  * ------------------------------------------------------------------------- */
 
+static inline bool jw_bit_get(const uint64_t* w, size_t i) { return (w[i >> 6] >> (i & 63)) & 1u; }
+static inline void jw_bit_set(uint64_t* w, size_t i) { w[i >> 6] |= 1ULL << (i & 63); }
+
 int strsim_jaro_winkler(const char* a, const char* b, double* out_similarity) {
     if (a == NULL || b == NULL || out_similarity == NULL) {
         return -1;
@@ -340,7 +331,6 @@ int strsim_jaro_winkler(const char* a, const char* b, double* out_similarity) {
     size_t len_a = strlen(a);
     size_t len_b = strlen(b);
 
-    /* Both empty strings are considered identical. */
     if (len_a == 0 && len_b == 0) {
         *out_similarity = 1.0;
         return 0;
@@ -350,86 +340,81 @@ int strsim_jaro_winkler(const char* a, const char* b, double* out_similarity) {
         return 0;
     }
 
-    /*
-     * Match window: two characters are considered matching if they are within
-     * floor(max(|a|, |b|) / 2) - 1 positions of each other.
-     */
     size_t max_len = max2(len_a, len_b);
     size_t match_dist = (max_len / 2 > 0) ? (max_len / 2) - 1 : 0;
 
-    /*
-     * Two boolean arrays to mark which characters have been matched,
-     * allocated as a single block to halve the number of malloc calls.
-     */
-    int* matched = calloc(len_a + len_b, sizeof(*matched));
-    if (matched == NULL) {
-        errno = ENOMEM;
-        return -2;
+    size_t wa = (len_a + 63) / 64;
+    size_t wb = (len_b + 63) / 64;
+    uint64_t sa[8], sb[8];
+    uint64_t* ma = sa;
+    uint64_t* mb = sb;
+    bool heap_bits = (wa > 8 || wb > 8);
+    if (heap_bits) {
+        ma = (uint64_t*)calloc(wa, sizeof(uint64_t));
+        mb = (uint64_t*)calloc(wb, sizeof(uint64_t));
+        if (!ma || !mb) {
+            free(ma);
+            free(mb);
+            errno = ENOMEM;
+            return -2;
+        }
+    } else {
+        memset(sa, 0, wa * sizeof(uint64_t));
+        memset(sb, 0, wb * sizeof(uint64_t));
     }
-    int* matched_a = matched;
-    int* matched_b = matched + len_a;
 
     size_t matches = 0;
-
-    /* Find matching characters. */
     for (size_t i = 0; i < len_a; ++i) {
         size_t lo = (i > match_dist) ? (i - match_dist) : 0;
         size_t hi = min2(i + match_dist + 1, len_b);
-
-        for (size_t j = lo; j < hi; ++j) {
-            if (matched_b[j]) {
-                continue; /* already matched */
+        const char* p = b + lo;
+        const char* end = b + hi;
+        unsigned char ca = (unsigned char)a[i];
+        while (p < end) {
+            const char* f = (const char*)memchr(p, ca, (size_t)(end - p));
+            if (!f) break;
+            size_t j = (size_t)(f - b);
+            if (!jw_bit_get(mb, j)) {
+                jw_bit_set(ma, i);
+                jw_bit_set(mb, j);
+                ++matches;
+                break;
             }
-            if ((unsigned char)a[i] != (unsigned char)b[j]) {
-                continue;
-            }
-            matched_a[i] = 1;
-            matched_b[j] = 1;
-            ++matches;
-            break;
+            p = f + 1;
         }
     }
 
     if (matches == 0) {
-        free(matched);
+        if (heap_bits) {
+            free(ma);
+            free(mb);
+        }
         *out_similarity = 0.0;
         return 0;
     }
 
-    /*
-     * Count transpositions: walk the matched characters in order and count
-     * positions where the matched characters differ.  Each mismatched pair
-     * counts as half a transposition; we accumulate full transpositions.
-     */
     size_t transpositions = 0;
     size_t k = 0;
     for (size_t i = 0; i < len_a; ++i) {
-        if (!matched_a[i]) {
-            continue;
-        }
-        /* Advance k to the next matched position in b. */
-        while (!matched_b[k]) {
-            ++k;
-        }
-        if ((unsigned char)a[i] != (unsigned char)b[k]) {
-            ++transpositions;
-        }
+        if (!jw_bit_get(ma, i)) continue;
+        while (k < len_b && !jw_bit_get(mb, k)) ++k;
+        if (k >= len_b) break;
+        if ((unsigned char)a[i] != (unsigned char)b[k]) ++transpositions;
         ++k;
     }
 
-    free(matched);
+    if (heap_bits) {
+        free(ma);
+        free(mb);
+    }
 
-    /* Jaro similarity. */
     double m = (double)matches;
-    double t = (double)(transpositions / 2.0); /* half-transpositions -> full */
+    double t = (double)(transpositions / 2.0);
     double jaro = (m / (double)len_a + m / (double)len_b + (m - t) / m) / 3.0;
 
-    /* Jaro-Winkler prefix bonus. */
     size_t prefix = 0;
     size_t max_prefix = min2(min2(len_a, len_b), JARO_WINKLER_MAX_PREFIX);
-    while (prefix < max_prefix && (unsigned char)a[prefix] == (unsigned char)b[prefix]) {
-        ++prefix;
-    }
+    while (prefix < max_prefix && (unsigned char)a[prefix] == (unsigned char)b[prefix]) ++prefix;
 
     *out_similarity = jaro + (double)prefix * JARO_WINKLER_P * (1.0 - jaro);
     return 0;
@@ -439,6 +424,11 @@ int strsim_jaro_winkler(const char* a, const char* b, double* out_similarity) {
  * Jaccard similarity on character bigrams
  * ------------------------------------------------------------------------- */
 
+typedef struct {
+    uint32_t key; /* bigram index + 1 (0 = empty slot) */
+    uint32_t count;
+} bigram_entry_t;
+
 int strsim_jaccard_bigram(const char* a, const char* b, double* out_similarity) {
     if (a == NULL || b == NULL || out_similarity == NULL) {
         return -1;
@@ -447,10 +437,10 @@ int strsim_jaccard_bigram(const char* a, const char* b, double* out_similarity) 
     size_t len_a = strlen(a);
     size_t len_b = strlen(b);
 
-    /* Degenerate: no bigrams possible for strings shorter than 2 characters.
-     * Two such strings are considered identical only if they are byte-equal. */
     if (len_a < 2 && len_b < 2) {
-        *out_similarity = (len_a == len_b && (len_a == 0 || (unsigned char)a[0] == (unsigned char)b[0])) ? 1.0 : 0.0;
+        *out_similarity =
+            (len_a == len_b && (len_a == 0 || (unsigned char)a[0] == (unsigned char)b[0])) ? 1.0
+                                                                                           : 0.0;
         return 0;
     }
     if (len_a < 2 || len_b < 2) {
@@ -458,49 +448,78 @@ int strsim_jaccard_bigram(const char* a, const char* b, double* out_similarity) 
         return 0;
     }
 
-    /*
-     * A bigram is an ordered pair of adjacent bytes (b0, b1) where each byte
-     * is in [0, 255].  There are 256*256 = 65536 possible bigrams.  We use
-     * two flat frequency tables of that size allocated as a single block.
-     *
-     * freq_a[b0 * 256 + b1] = count of bigram (b0, b1) in string a.
-     */
-    enum { BIGRAM_TABLE_SIZE = ALPHABET_SIZE * ALPHABET_SIZE };
+    size_t na = len_a - 1;
+    size_t nb = len_b - 1;
+    /* Build the frequency table for the shorter string to minimize table size. */
+    if (na > nb) {
+        const char* tmp = a;
+        a = b;
+        b = tmp;
+        size_t tn = na;
+        na = nb;
+        nb = tn;
+    }
 
-    uint32_t* freq = calloc((size_t)BIGRAM_TABLE_SIZE * 2, sizeof(*freq));
-    if (freq == NULL) {
+    if (na > (SIZE_MAX / 2) - 16) {
         errno = ENOMEM;
         return -2;
     }
-    uint32_t* freq_a = freq;
-    uint32_t* freq_b = freq + BIGRAM_TABLE_SIZE;
+    size_t cap = 16;
+    while (cap < na * 2) cap <<= 1;
 
-    for (size_t i = 0; i < len_a - 1; ++i) {
-        size_t idx = (size_t)(unsigned char)a[i] * ALPHABET_SIZE + (size_t)(unsigned char)a[i + 1];
-        freq_a[idx]++;
-    }
-    for (size_t i = 0; i < len_b - 1; ++i) {
-        size_t idx = (size_t)(unsigned char)b[i] * ALPHABET_SIZE + (size_t)(unsigned char)b[i + 1];
-        freq_b[idx]++;
+    bigram_entry_t stack_entries[512];
+    bigram_entry_t* entries = stack_entries;
+    if (cap > sizeof(stack_entries) / sizeof(stack_entries[0])) {
+        entries = (bigram_entry_t*)calloc(cap, sizeof(bigram_entry_t));
+        if (entries == NULL) {
+            errno = ENOMEM;
+            return -2;
+        }
+    } else {
+        memset(entries, 0, cap * sizeof(bigram_entry_t));
     }
 
-    /*
-     * Multiset intersection: sum of min(freq_a[i], freq_b[i]).
-     * Multiset union:        sum of max(freq_a[i], freq_b[i]).
-     *
-     * Jaccard = intersection / union.
-     */
+    const size_t mask = cap - 1;
+    for (size_t i = 0; i < na; ++i) {
+        uint32_t idx = ((uint32_t)(unsigned char)a[i] << 8) | (uint32_t)(unsigned char)a[i + 1];
+        uint32_t key = idx + 1;
+        size_t pos = (size_t)(idx * 2654435761u) & mask;
+        for (;;) {
+            if (entries[pos].key == 0) {
+                entries[pos].key = key;
+                entries[pos].count = 1;
+                break;
+            }
+            if (entries[pos].key == key) {
+                entries[pos].count++;
+                break;
+            }
+            pos = (pos + 1) & mask;
+        }
+    }
+
     size_t intersection = 0;
-    size_t union_size = 0;
-
-    for (int i = 0; i < BIGRAM_TABLE_SIZE; ++i) {
-        intersection += min2(freq_a[i], freq_b[i]);
-        union_size += max2(freq_a[i], freq_b[i]);
+    for (size_t i = 0; i < nb; ++i) {
+        uint32_t idx = ((uint32_t)(unsigned char)b[i] << 8) | (uint32_t)(unsigned char)b[i + 1];
+        uint32_t key = idx + 1;
+        size_t pos = (size_t)(idx * 2654435761u) & mask;
+        for (;;) {
+            uint32_t k = entries[pos].key;
+            if (k == 0) break;
+            if (k == key) {
+                if (entries[pos].count > 0) {
+                    entries[pos].count--;
+                    intersection++;
+                }
+                break;
+            }
+            pos = (pos + 1) & mask;
+        }
     }
 
-    free(freq);
+    if (entries != stack_entries) free(entries);
 
-    /* union_size > 0 is guaranteed because both strings have >= 1 bigram. */
-    *out_similarity = (double)intersection / (double)union_size;
+    size_t union_size = na + nb - intersection;
+    *out_similarity = union_size ? (double)intersection / (double)union_size : 0.0;
     return 0;
 }

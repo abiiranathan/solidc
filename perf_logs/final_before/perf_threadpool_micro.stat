@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/threadpool_micro':
+
+   107,788,304,692      cycles:u                                                              
+   145,844,848,803      instructions:u                                                        
+    15,189,900,958      branches:u                                                            
+        65,163,435      branch-misses:u                                                       
+        49,153,693      cache-misses:u                                                        
+
+      17.547719466 seconds time elapsed
+
+      33.352294000 seconds user
+       6.212135000 seconds sys
+
+

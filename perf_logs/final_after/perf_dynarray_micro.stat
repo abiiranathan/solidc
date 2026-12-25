@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/home/nabiizy/Code/C/solidc/build/benchmarks/dynarray_micro':
+
+    81,546,517,746      cycles:u                                                              
+    38,585,560,638      instructions:u                                                        
+     3,234,752,768      branches:u                                                            
+           293,273      branch-misses:u                                                       
+     3,220,947,996      cache-misses:u                                                        
+
+      23.217713462 seconds time elapsed
+
+      22.775601000 seconds user
+       0.107062000 seconds sys
+
+

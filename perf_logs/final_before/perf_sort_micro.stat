@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/sort_micro':
+
+     6,496,031,707      cycles:u                                                              
+    12,304,306,157      instructions:u                                                        
+     2,170,880,566      branches:u                                                            
+        74,921,295      branch-misses:u                                                       
+        44,627,416      cache-misses:u                                                        
+
+       2.080357639 seconds time elapsed
+
+       2.031577000 seconds user
+       0.024697000 seconds sys
+
+

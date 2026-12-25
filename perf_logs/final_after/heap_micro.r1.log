@@ -1,0 +1,5 @@
+heap micro-benchmarks (N=500000)
+
+elem B           push        pop    pushpop      build
+8              13.6ns    171.1ns    186.6ns     16.6ns
+64             30.7ns    191.3ns    199.3ns     50.6ns

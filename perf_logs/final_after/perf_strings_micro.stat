@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/home/nabiizy/Code/C/solidc/build/benchmarks/strings_micro':
+
+     7,393,630,133      cycles:u                                                              
+    21,589,528,760      instructions:u                                                        
+     3,847,746,100      branches:u                                                            
+         3,309,820      branch-misses:u                                                       
+           175,260      cache-misses:u                                                        
+
+       2.321465927 seconds time elapsed
+
+       2.269915000 seconds user
+       0.016425000 seconds sys
+
+

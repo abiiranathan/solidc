@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/bench_cache':
+
+    22,129,038,597      cycles:u                                                              
+    12,480,083,905      instructions:u                                                        
+     2,454,174,329      branches:u                                                            
+        10,716,598      branch-misses:u                                                       
+       404,027,880      cache-misses:u                                                        
+
+       2.282758016 seconds time elapsed
+
+       6.623611000 seconds user
+       0.598051000 seconds sys
+
+

@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/home/nabiizy/Code/C/solidc/build/benchmarks/csv_micro':
+
+     3,451,700,161      cycles:u                                                              
+    10,657,895,383      instructions:u                                                        
+     2,904,236,399      branches:u                                                            
+         3,286,195      branch-misses:u                                                       
+         1,377,763      cache-misses:u                                                        
+
+       1.346358186 seconds time elapsed
+
+       1.054913000 seconds user
+       0.275745000 seconds sys
+
+

@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/home/nabiizy/Code/C/solidc/build/benchmarks/filepath_walk_bench':
+
+       120,640,205      cycles:u                                                              
+       145,665,705      instructions:u                                                        
+        35,926,213      branches:u                                                            
+           200,249      branch-misses:u                                                       
+           190,420      cache-misses:u                                                        
+
+       0.448724524 seconds time elapsed
+
+       0.049131000 seconds user
+       0.388977000 seconds sys
+
+

@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/math_micro':
+
+       424,099,666      cycles:u                                                              
+     1,058,028,843      instructions:u                                                        
+        69,834,156      branches:u                                                            
+           334,584      branch-misses:u                                                       
+            34,519      cache-misses:u                                                        
+
+       0.127421978 seconds time elapsed
+
+       0.124898000 seconds user
+       0.001963000 seconds sys
+
+

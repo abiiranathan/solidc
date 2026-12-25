@@ -1,0 +1,15 @@
+
+ Performance counter stats for './build/benchmarks/swiss_micro':
+
+     4,559,977,649      cycles:u                                                              
+     2,719,977,590      instructions:u                                                        
+       470,721,132      branches:u                                                            
+         4,871,619      branch-misses:u                                                       
+        79,821,759      cache-misses:u                                                        
+
+       1.314806457 seconds time elapsed
+
+       1.174447000 seconds user
+       0.121994000 seconds sys
+
+

@@ -40,7 +40,8 @@ extern "C" {
  * ======================================================================= */
 
 /**
- * @brief Internal fast substring search implementation using first/last byte matching and SIMD `memchr`.
+ * @brief Internal fast substring search implementation using first/last byte matching and SIMD
+ * `memchr`.
  *
  * @param[in] hs    Haystack string buffer to search within.
  * @param[in] hlen  Length of haystack buffer in bytes.
@@ -51,36 +52,36 @@ extern "C" {
  *
  * @note Thread-safe.
  */
-static inline const char* str_search_impl(const char* hs, size_t hlen, const char* nd, size_t nlen) {
+static inline const char* str_search_impl(const char* hs, size_t hlen, const char* nd,
+                                          size_t nlen) {
     if (nlen == 0) return hs;
     if (hlen < nlen) return NULL;
 
     /* Optimized fast path for single-character search using vectorized system memchr */
     if (nlen == 1) return (const char*)memchr(hs, (unsigned char)nd[0], hlen);
 
+    /* Both arguments are NUL-terminated C strings here (all callers pass
+     * lengths derived from strlen).  For longer haystacks glibc/musl
+     * strstr() uses a SIMD two-way matcher that avoids repeated first-byte
+     * rescans; for short strings a single memchr-led scan has less setup. */
+    if (hlen >= 128) return strstr(hs, nd);
+
     const char* cur = hs;
     const char* end = hs + hlen - nlen;
     unsigned char first = (unsigned char)nd[0];
     unsigned char last = (unsigned char)nd[nlen - 1];
-
-    /* Slotted window search: scan for first byte, verify last byte, then compare inner bytes */
     while (cur <= end) {
-        /* Rapidly skip non-matching characters using memchr */
         cur = (const char*)memchr(cur, first, (size_t)(end - cur + 1));
         if (!cur) return NULL;
-
-        /* Filter false positives early by testing the last byte of needle */
         if ((unsigned char)cur[nlen - 1] == last) {
             if (nlen <= 9) {
-                /* Unrolled manual loop for short needles to avoid call overhead of memcmp */
                 size_t i = 0;
                 for (; i < nlen - 2; i++) {
                     if (cur[1 + i] != nd[1 + i]) goto next_iter;
                 }
                 return cur;
-            } else {
-                /* Bulk comparison for larger needle payloads */
-                if (memcmp(cur + 1, nd + 1, nlen - 2) == 0) return cur;
+            } else if (memcmp(cur + 1, nd + 1, nlen - 2) == 0) {
+                return cur;
             }
         }
     next_iter:
@@ -148,7 +149,8 @@ static inline bool str_is_digit(const char* str) {
 }
 
 /**
- * @brief Checks whether a string contains exclusively alphanumeric ASCII characters (`a-z`, `A-Z`, `0-9`).
+ * @brief Checks whether a string contains exclusively alphanumeric ASCII characters (`a-z`, `A-Z`,
+ * `0-9`).
  *
  * @param[in] str The string to evaluate.
  * @return `true` if non-NULL, non-empty, and entirely alphanumeric; `false` otherwise.
@@ -163,7 +165,8 @@ static inline bool str_is_alnum(const char* str) {
 }
 
 /**
- * @brief Checks whether a string represents a valid signed decimal integer (optional leading '+' or '-').
+ * @brief Checks whether a string represents a valid signed decimal integer (optional leading '+' or
+ * '-').
  *
  * @param[in] str The string to evaluate.
  * @return `true` if valid integer representation; `false` otherwise.
@@ -415,7 +418,8 @@ static inline void str_upper(char* str) {
 }
 
 /**
- * @brief Capitalizes the first character of a string and converts remaining characters to lowercase in-place.
+ * @brief Capitalizes the first character of a string and converts remaining characters to lowercase
+ * in-place.
  *
  * @param[in,out] str Buffer to mutate in-place.
  */
@@ -426,7 +430,8 @@ static inline void str_capitalize(char* str) {
 }
 
 /**
- * @brief Helper internal predicate to check if a character acts as a word separator ('_', '-', or whitespace).
+ * @brief Helper internal predicate to check if a character acts as a word separator ('_', '-', or
+ * whitespace).
  *
  * @param[in] c Character byte to check.
  * @return `true` if separator character; `false` otherwise.
@@ -506,7 +511,8 @@ static inline void str_pascalcase(char* str) {
 /**
  * @brief Converts a string to Title Case in-place (e.g. "hello world" -> "Hello World").
  *
- * Capitalizes first letter of every word separated by spaces/underscores/dashes, leaving separators intact.
+ * Capitalizes first letter of every word separated by spaces/underscores/dashes, leaving separators
+ * intact.
  *
  * @param[in,out] str Buffer to mutate in-place.
  */
@@ -568,7 +574,8 @@ static inline void str_trim(char* str) {
 }
 
 /**
- * @brief Trims leading and trailing occurrences of any characters specified in `chars` set in-place.
+ * @brief Trims leading and trailing occurrences of any characters specified in `chars` set
+ * in-place.
  *
  * @param[in,out] str    Buffer to mutate in-place.
  * @param[in]     chars  Null-terminated set of character bytes to trim.
@@ -623,7 +630,8 @@ static inline void str_reverse(char* str) {
 /**
  * @brief Vectorized removal of all occurrences of a single target character byte in-place.
  *
- * Leverages system SIMD `memchr` to skip non-matching chunks and `memmove` to collapse matching byte regions.
+ * Leverages system SIMD `memchr` to skip non-matching chunks and `memmove` to collapse matching
+ * byte regions.
  *
  * @param[in,out] str  Buffer to mutate in-place.
  * @param[in]     c    Target byte character to purge.
@@ -745,7 +753,8 @@ static inline char* str_dup(const char* str) {
 }
 
 /**
- * @brief Duplicates up to `n` characters of a string into a newly allocated NUL-terminated heap buffer.
+ * @brief Duplicates up to `n` characters of a string into a newly allocated NUL-terminated heap
+ * buffer.
  *
  * @param[in] str String to duplicate.
  * @param[in] n   Maximum number of bytes to copy.
@@ -810,12 +819,14 @@ static inline char* str_repeat(const char* str, size_t n) {
 }
 
 /**
- * @brief Left-pads a string with a character to a minimum field length into a newly allocated buffer.
+ * @brief Left-pads a string with a character to a minimum field length into a newly allocated
+ * buffer.
  *
  * @param[in] str       Source string.
  * @param[in] width     Total desired minimum field width.
  * @param[in] pad_char  Padding byte character.
- * @return Newly allocated padded string, or duplicate of string if already >= width, or NULL on allocation error.
+ * @return Newly allocated padded string, or duplicate of string if already >= width, or NULL on
+ * allocation error.
  * @note Caller must free the returned string using `free()`.
  */
 static inline char* str_pad_left(const char* str, size_t width, char pad_char) {
@@ -834,12 +845,14 @@ static inline char* str_pad_left(const char* str, size_t width, char pad_char) {
 }
 
 /**
- * @brief Right-pads a string with a character to a minimum field length into a newly allocated buffer.
+ * @brief Right-pads a string with a character to a minimum field length into a newly allocated
+ * buffer.
  *
  * @param[in] str       Source string.
  * @param[in] width     Total desired minimum field width.
  * @param[in] pad_char  Padding byte character.
- * @return Newly allocated padded string, or duplicate of string if already >= width, or NULL on allocation error.
+ * @return Newly allocated padded string, or duplicate of string if already >= width, or NULL on
+ * allocation error.
  * @note Caller must free the returned string using `free()`.
  */
 static inline char* str_pad_right(const char* str, size_t width, char pad_char) {
@@ -858,12 +871,14 @@ static inline char* str_pad_right(const char* str, size_t width, char pad_char) 
 }
 
 /**
- * @brief Centers a string within a field width with equal padding on both sides in a newly allocated buffer.
+ * @brief Centers a string within a field width with equal padding on both sides in a newly
+ * allocated buffer.
  *
  * @param[in] str       Source string.
  * @param[in] width     Target output width.
  * @param[in] pad_char  Padding byte character.
- * @return Newly allocated centered string, or duplicate if string length >= width, or NULL on failure.
+ * @return Newly allocated centered string, or duplicate if string length >= width, or NULL on
+ * failure.
  * @note Caller must free the returned string using `free()`.
  */
 static inline char* str_center(const char* str, size_t width, char pad_char) {
@@ -1023,8 +1038,9 @@ static inline char* str_replace(const char* str, const char* old_str, const char
 /**
  * @brief Replaces all occurrences of `old_sub` with `new_sub`.
  *
- * Optimized allocation strategy: Uses a fixed small-stack buffer (`STR_RA_STACK_CAP` = 64) to track match offsets
- * for short inputs, preventing heap overhead. Spills over to heap dynamic reallocations for complex/large matches.
+ * Optimized allocation strategy: Uses a fixed small-stack buffer (`STR_RA_STACK_CAP` = 64) to track
+ * match offsets for short inputs, preventing heap overhead. Spills over to heap dynamic
+ * reallocations for complex/large matches.
  *
  * @param[in] str      Haystack source string.
  * @param[in] old_sub  Target pattern substring to find.
@@ -1127,7 +1143,8 @@ oom:
  * @param[in]  str        Source string to split.
  * @param[in]  delim      Delimiter string.
  * @param[out] count_out  Pointer receiving total array elements count (excluding NULL sentinel).
- * @return NULL-terminated array of dynamically allocated string pointers (`char**`), or NULL on error.
+ * @return NULL-terminated array of dynamically allocated string pointers (`char**`), or NULL on
+ * error.
  * @note Caller must release allocated output using `str_free_split()`.
  */
 static inline char** str_split(const char* str, const char* delim, size_t* count_out) {
@@ -1323,7 +1340,8 @@ static inline char* str_join(const char** strings, size_t count, const char* del
  * @param[in] ...    Subsequent string arguments terminated by explicit NULL pointer.
  * @return Newly allocated concatenated string result, or NULL on allocation error or size overflow.
  * @note Caller must free the returned string using `free()`.
- * @warning The variadic call list MUST terminate with a NULL sentinel value: `str_concat(s1, s2, NULL);`
+ * @warning The variadic call list MUST terminate with a NULL sentinel value: `str_concat(s1, s2,
+ * NULL);`
  */
 static inline char* str_concat(const char* first, ...) {
     size_t total = 0;
@@ -1418,7 +1436,8 @@ static inline char* str_from_long(long value, char* buf, size_t buflen) {
  * @brief Formats a double-precision floating point value into a caller-provided character buffer.
  *
  * @param[in]  value      Double floating point value to convert.
- * @param[in]  precision  Decimal fraction precision digits (capped between 0 and 64; default 6 if negative).
+ * @param[in]  precision  Decimal fraction precision digits (capped between 0 and 64; default 6 if
+ * negative).
  * @param[out] buf        Destination buffer.
  * @param[in]  buflen     Capacity of output destination buffer in bytes.
  * @return Pointer to output destination `buf`, or NULL if truncated or invalid parameters.

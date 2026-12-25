@@ -1,0 +1,9 @@
+Map Micro-Benchmarks (N=1000000, best practice: lower is better)
+
+  int set          :    42.6 ns/op
+  int get (hit)    :    11.6 ns/op
+  int get (miss)   :     9.1 ns/op
+  int remove 1/2   :    14.2 ns/op
+  mixed 50/25/25   :    50.8 ns/op
+  str set 100k     :    64.3 ns/op
+  str get 100k     :    77.0 ns/op

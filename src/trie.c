@@ -8,6 +8,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(__SSE2__)
+#include <emmintrin.h>
+#endif
+
 /* =========================================================================
  * Internal node definition
  * ========================================================================= */
@@ -44,12 +48,15 @@ typedef struct trie_node {
 
 /** Const is dropped deliberately: search paths only read through these,
  * while insert paths need mutable access to the same storage. */
-static inline uint8_t* node_chars(const trie_node* n) { return n->is_heap ? (uint8_t*)n->blob : (uint8_t*)n->ichars; }
+static inline uint8_t* node_chars(const trie_node* n) {
+    return n->is_heap ? (uint8_t*)n->blob : (uint8_t*)n->ichars;
+}
 
 static inline trie_node** node_children(const trie_node* n) {
     /* Heap blobs are laid out [chars | pad | children]: the pointer array
      * starts at the aligned offset, not at blob+0. */
-    return n->is_heap ? (trie_node**)((char*)n->blob + TRIE_CHILD_OFF(n->nalloc)) : (trie_node**)n->ichild;
+    return n->is_heap ? (trie_node**)((char*)n->blob + TRIE_CHILD_OFF(n->nalloc))
+                      : (trie_node**)n->ichild;
 }
 
 typedef struct _trie {
@@ -63,7 +70,9 @@ typedef struct _trie {
  * ========================================================================= */
 
 /** Allocate a zeroed node from the trie's arena. */
-static trie_node* node_alloc(trie_t* t) { return (trie_node*)arena_alloc_zero(t->arena, sizeof(trie_node)); }
+static trie_node* node_alloc(trie_t* t) {
+    return (trie_node*)arena_alloc_zero(t->arena, sizeof(trie_node));
+}
 
 /**
  * Grows the node's child storage to @p want slots.
@@ -86,7 +95,8 @@ static bool node_reserve(trie_t* t, trie_node* n, uint8_t want) {
 
     if (n->is_heap) {
         memcpy(new_chars, n->blob, (size_t)n->nchildren);
-        memcpy(new_children, (char*)n->blob + TRIE_CHILD_OFF(n->nalloc), (size_t)n->nchildren * sizeof(trie_node*));
+        memcpy(new_children, (char*)n->blob + TRIE_CHILD_OFF(n->nalloc),
+               (size_t)n->nchildren * sizeof(trie_node*));
     } else {
         memcpy(new_chars, n->ichars, (size_t)n->nchildren);
         memcpy(new_children, n->ichild, (size_t)n->nchildren * sizeof(trie_node*));
@@ -114,6 +124,20 @@ static inline int child_index(const trie_node* n, uint8_t c) {
     }
 
     const uint8_t* ch = node_chars(n);
+#if defined(__SSE2__)
+    if (n->is_heap && nc >= 5) {
+        /* Heap blobs hold at least 16 readable bytes at the char array start
+         * (the smallest blob capacity is 8 slots plus its child-pointer
+         * array), so a single 16-byte compare covers up to 16 children. */
+        if (nc <= 16) {
+            __m128i v = _mm_loadu_si128((const __m128i*)ch);
+            __m128i eq = _mm_cmpeq_epi8(v, _mm_set1_epi8((char)c));
+            uint32_t mask = (uint32_t)_mm_movemask_epi8(eq);
+            mask &= (1u << nc) - 1u;
+            return mask ? (int)__builtin_ctz(mask) : -1;
+        }
+    }
+#endif
     if (nc <= 8) {
         for (uint8_t i = 0; i < nc; i++) {
             if (ch[i] == c) {
@@ -307,7 +331,8 @@ typedef struct {
     size_t limit;
 } _collector;
 
-static void _collect(const trie_node* node, char* buf, size_t depth, size_t buf_max, _collector* c, Arena* arena) {
+static void _collect(const trie_node* node, char* buf, size_t depth, size_t buf_max, _collector* c,
+                     Arena* arena) {
     if (!node || c->count >= c->limit) return;
 
     if (node->is_end_of_word) {
@@ -323,8 +348,8 @@ static void _collect(const trie_node* node, char* buf, size_t depth, size_t buf_
     }
 }
 
-const char** trie_autocomplete(const trie_t* t, const char* prefix, size_t max_suggestions, size_t* out_count,
-                               Arena* arena) {
+const char** trie_autocomplete(const trie_t* t, const char* prefix, size_t max_suggestions,
+                               size_t* out_count, Arena* arena) {
     if (out_count) *out_count = 0;
     if (!t || !prefix || !out_count || max_suggestions == 0 || !arena) return NULL;
 
@@ -348,7 +373,10 @@ const char** trie_autocomplete(const trie_t* t, const char* prefix, size_t max_s
     if (prefix_len >= buf_max) return NULL;
     memcpy(buf, prefix, prefix_len);
 
-    _collector c = {.suggestions = suggestions, .count = 0, .capacity = max_suggestions, .limit = max_suggestions};
+    _collector c = {.suggestions = suggestions,
+                    .count = 0,
+                    .capacity = max_suggestions,
+                    .limit = max_suggestions};
 
     _collect(cur, buf, prefix_len, buf_max, &c, arena);
 

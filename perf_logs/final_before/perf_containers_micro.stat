@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/containers_micro':
+
+     1,059,819,606      cycles:u                                                              
+     1,703,732,591      instructions:u                                                        
+       493,562,984      branches:u                                                            
+         5,649,021      branch-misses:u                                                       
+        14,617,308      cache-misses:u                                                        
+
+       0.334387027 seconds time elapsed
+
+       0.316633000 seconds user
+       0.013778000 seconds sys
+
+

@@ -174,8 +174,8 @@ static inline void mat3_svd(Mat3 A, Mat3* U, Vec3* S, Mat3* V) {
         float sigma = s_arr[i];
         if (sigma > 1e-6f) {
             Vec3 v_col = {V->m[i][0], V->m[i][1], V->m[i][2]};
-            SimdVec3 Av =
-                vec3_add(vec3_add(vec3_mul(colA[0], v_col.x), vec3_mul(colA[1], v_col.y)), vec3_mul(colA[2], v_col.z));
+            SimdVec3 Av = vec3_add(vec3_add(vec3_mul(colA[0], v_col.x), vec3_mul(colA[1], v_col.y)),
+                                   vec3_mul(colA[2], v_col.z));
             SimdVec3 u_col = vec3_mul(Av, 1.0f / sigma);
             Vec3 res = vec3_store(u_col);
             U->m[i][0] = res.x;
@@ -243,7 +243,8 @@ static inline void mat4_qr(Mat4 A, Mat4* Q, Mat4* R) {
 /**
  * Computes the dominant eigenpair of a 4x4 matrix using SIMD power iteration.
  */
-static inline void mat4_power_iteration(Mat4 A, Vec4* eigenvector, float* eigenvalue, int max_iter, float tol) {
+static inline void mat4_power_iteration(Mat4 A, Vec4* eigenvector, float* eigenvalue, int max_iter,
+                                        float tol) {
     SimdVec4 v = vec4_load((Vec4){1.0f, 0.0f, 0.0f, 0.0f});
     SimdVec4 Av;
     float lambda_old = 0.0f;
@@ -351,7 +352,8 @@ static inline Vec4 forward_substitution_mat4(Mat4 L, Vec4 b) {
     x_arr[0] = b.x / L.m[0][0];
     x_arr[1] = (b.y - L.m[0][1] * x_arr[0]) / L.m[1][1];
     x_arr[2] = (b.z - (L.m[0][2] * x_arr[0] + L.m[1][2] * x_arr[1])) / L.m[2][2];
-    x_arr[3] = (b.w - (L.m[0][3] * x_arr[0] + L.m[1][3] * x_arr[1] + L.m[2][3] * x_arr[2])) / L.m[3][3];
+    x_arr[3] =
+        (b.w - (L.m[0][3] * x_arr[0] + L.m[1][3] * x_arr[1] + L.m[2][3] * x_arr[2])) / L.m[3][3];
     return x;
 }
 
@@ -361,7 +363,8 @@ static inline Vec4 backward_substitution_mat4(Mat4 U, Vec4 b) {
     x_arr[3] = b.w / U.m[3][3];
     x_arr[2] = (b.z - U.m[3][2] * x_arr[3]) / U.m[2][2];
     x_arr[1] = (b.y - (U.m[2][1] * x_arr[2] + U.m[3][1] * x_arr[3])) / U.m[1][1];
-    x_arr[0] = (b.x - (U.m[1][0] * x_arr[1] + U.m[2][0] * x_arr[2] + U.m[3][0] * x_arr[3])) / U.m[0][0];
+    x_arr[0] =
+        (b.x - (U.m[1][0] * x_arr[1] + U.m[2][0] * x_arr[2] + U.m[3][0] * x_arr[3])) / U.m[0][0];
     return x;
 }
 
@@ -409,7 +412,8 @@ static inline Vec3 mat3_solve(Mat3 A, Vec3 b) {
  * @param[out] out_rotation Unit rotation quaternion.
  * @param[out] out_translation World position.
  */
-static inline void mat4_decompose(Mat4 m, Vec3* out_scale, Quat* out_rotation, Vec3* out_translation) {
+static inline void mat4_decompose(Mat4 m, Vec3* out_scale, Quat* out_rotation,
+                                  Vec3* out_translation) {
     SimdVec3 c0 = {.v = m.cols[0]};
     SimdVec3 c1 = {.v = m.cols[1]};
     SimdVec3 c2 = {.v = m.cols[2]};
@@ -425,8 +429,9 @@ static inline void mat4_decompose(Mat4 m, Vec3* out_scale, Quat* out_rotation, V
     // Mirror detection via the sign of the upper-3x3 determinant.
     Mat3 rot_only;
     if (sx > 1e-12f && sy > 1e-12f && sz > 1e-12f) {
-        rot_only = (Mat3){
-            {{c0.x / sx, c0.y / sx, c0.z / sx}, {c1.x / sy, c1.y / sy, c1.z / sy}, {c2.x / sz, c2.y / sz, c2.z / sz}}};
+        rot_only = (Mat3){{{c0.x / sx, c0.y / sx, c0.z / sx},
+                           {c1.x / sy, c1.y / sy, c1.z / sy},
+                           {c2.x / sz, c2.y / sz, c2.z / sz}}};
         if (mat3_determinant(rot_only) < 0.0f) {
             sx = -sx;
             // Re-normalize column 0 with the corrected sign.
@@ -519,7 +524,9 @@ static inline void fmat_destroy(FMat* m) {
 }
 
 /** @brief True if the matrix holds allocated storage. */
-static inline bool fmat_valid(const FMat* m) { return m && m->rows > 0 && m->cols > 0 && m->data != NULL; }
+static inline bool fmat_valid(const FMat* m) {
+    return m && m->rows > 0 && m->cols > 0 && m->data != NULL;
+}
 
 /**
  * @brief Element access (row, col), zero-indexed.
@@ -542,7 +549,8 @@ static inline FMat fmat_from_array(size_t rows, size_t cols, const float* values
     return m;
 }
 
-/** @brief Deep copy of a matrix. Returns an invalid matrix if src is invalid or allocation fails. */
+/** @brief Deep copy of a matrix. Returns an invalid matrix if src is invalid or allocation fails.
+ */
 static inline FMat fmat_copy(const FMat* src) {
     if (!fmat_valid(src)) {
         FMat empty = {0, 0, NULL};
@@ -584,12 +592,19 @@ static inline FMat fmat_mul(const FMat* a, const FMat* b) {
     if (!fmat_valid(a) || !fmat_valid(b) || a->cols != b->rows) return out;
     out = fmat_create(a->rows, b->cols);
     if (!out.data) return out;
-    for (size_t r = 0; r < a->rows; r++) {
-        for (size_t k = 0; k < a->cols; k++) {
-            const float aik = fmat_get(a, r, k);
+    const size_t M = a->rows, K = a->cols, N = b->cols;
+    const float* __restrict ad = a->data;
+    const float* __restrict bd = b->data;
+    float* __restrict od = out.data;
+    for (size_t r = 0; r < M; r++) {
+        const float* __restrict arow = ad + r * K;
+        float* __restrict orow = od + r * N;
+        for (size_t k = 0; k < K; k++) {
+            const float aik = arow[k];
             if (aik == 0.0f) continue;
-            for (size_t c = 0; c < b->cols; c++) {
-                fmat_set(&out, r, c, fmat_get(&out, r, c) + aik * fmat_get(b, k, c));
+            const float* __restrict brow = bd + k * N;
+            for (size_t c = 0; c < N; c++) {
+                orow[c] += aik * brow[c];
             }
         }
     }
@@ -632,33 +647,24 @@ static inline FMat fmat_batch_transform(const Mat4* m, const FMat* points) {
         FMat empty = {0, 0, NULL};
         return empty;
     }
-    // Row-vector times matrix: p' = p * M matches mat4_mul_vec4 semantics
-    // (column-major M). Compute it as a single GEMM via transpose trick:
-    // (P * M)^T = M^T * P^T, so transpose both and flip the product.
-    FMat pt_t = fmat_transpose(points); /* 4 x N */
-    if (!pt_t.data) {
-        FMat empty = {0, 0, NULL};
-        return empty;
+    /* Direct per-point SIMD transform: for each row-vector p,
+     * p' = p * M matches mat4_mul_vec4(m, p).  Avoids the two extra
+     * allocations and transpose passes of the generic GEMM route. */
+    const size_t n = points->rows;
+    FMat out = fmat_create(n, 4);
+    if (!out.data) return out;
+    Mat4 mat = *m;
+    const float* __restrict src = points->data;
+    float* __restrict dst = out.data;
+    for (size_t i = 0; i < n; i++) {
+        const float* p = src + i * 4;
+        float x = p[0], y = p[1], z = p[2], w = p[3];
+        simd_vec_t res = simd_mul(mat.cols[0], simd_set1(x));
+        res = simd_add(res, simd_mul(mat.cols[1], simd_set1(y)));
+        res = simd_add(res, simd_mul(mat.cols[2], simd_set1(z)));
+        res = simd_add(res, simd_mul(mat.cols[3], simd_set1(w)));
+        simd_store(dst + i * 4, res);
     }
-
-    FMat mt = fmat_create(4, 4);
-    if (!mt.data) {
-        fmat_destroy(&pt_t);
-        FMat empty = {0, 0, NULL};
-        return empty;
-    }
-    for (size_t c = 0; c < 4; c++) {
-        for (size_t r = 0; r < 4; r++) {
-            fmat_set(&mt, c, r, m->m[r][c]); /* mt = M^T */
-        }
-    }
-
-    FMat out_t = fmat_mul(&mt, &pt_t); /* 4 x N */
-    fmat_destroy(&mt);
-    fmat_destroy(&pt_t);
-
-    FMat out = fmat_transpose(&out_t); /* N x 4 */
-    fmat_destroy(&out_t);
     return out;
 }
 
@@ -676,8 +682,8 @@ static inline float fmat_svd_col_dot(const float* data, size_t q, size_t p, size
 }
 
 /** Rotates columns i and j of both matrices by the Givens rotation [c, s; -s, c]. */
-static inline void fmat_svd_rotate_cols(float* restrict b, float* restrict v, size_t q, size_t p, size_t i, size_t j,
-                                        float c, float s) {
+static inline void fmat_svd_rotate_cols(float* restrict b, float* restrict v, size_t q, size_t p,
+                                        size_t i, size_t j, float c, float s) {
     for (size_t r = 0; r < p; r++) {
         const float bi = b[r * q + i];
         const float bj = b[r * q + j];
@@ -786,7 +792,8 @@ static inline bool fmat_svd(const FMat* A, FMat* U_out, FMat* S_out, FMat* V_out
                     converged = false;
                     // Rotation angle that zeroes gamma (Rutishauser).
                     const float zeta = (beta - alpha) / (2.0f * gamma);
-                    const float t = ((zeta >= 0.0f) ? 1.0f : -1.0f) / (fabsf(zeta) + sqrtf(1.0f + zeta * zeta));
+                    const float t =
+                        ((zeta >= 0.0f) ? 1.0f : -1.0f) / (fabsf(zeta) + sqrtf(1.0f + zeta * zeta));
                     const float c = 1.0f / sqrtf(1.0f + t * t);
                     const float s = c * t;
                     fmat_svd_rotate_cols(B.data, Vacc.data, q, p, i, j, c, s);
@@ -914,7 +921,9 @@ typedef struct {
 } FMatRng;
 
 /** @brief Seeds the generator. Same seed => same sequence on every platform. */
-static inline void fmat_rng_seed(FMatRng* rng, uint64_t seed) { rng->state = seed ? seed : 0x9E3779B97F4A7C15ull; }
+static inline void fmat_rng_seed(FMatRng* rng, uint64_t seed) {
+    rng->state = seed ? seed : 0x9E3779B97F4A7C15ull;
+}
 
 /** @brief Uniform float in [0, 1). */
 static inline float fmat_rng_uniform(FMatRng* rng) {
@@ -1193,7 +1202,8 @@ static inline float fmat_mse(const FMat* a, const FMat* b) {
  * from zero to keep the log finite. Returns -1.0f on invalid input.
  */
 static inline float fmat_cross_entropy(const FMat* probs, const FMat* onehot) {
-    if (!fmat_valid(probs) || !fmat_valid(onehot) || probs->rows != onehot->rows || probs->cols != onehot->cols)
+    if (!fmat_valid(probs) || !fmat_valid(onehot) || probs->rows != onehot->rows ||
+        probs->cols != onehot->cols)
         return -1.0f;
     const float eps = 1e-12f;
     float sum = 0.0f;

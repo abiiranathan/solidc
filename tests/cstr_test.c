@@ -565,6 +565,13 @@ int main(void) {
         ASSERT(cstr_snakecase(s3));
         ASSERT_cstr_equals(s3, "xml_parser_io_stream", "str_snake_case acronyms content");
         cstr_free(s3);
+
+        // 4. SSO string that grows past the inline capacity after inserting '_'
+        cstr* s4 = cstr_new("aBcDeFgHiJkLm");
+        ASSERT(!cstr_allocated(s4));
+        ASSERT(cstr_snakecase(s4));
+        ASSERT_cstr_equals(s4, "a_bc_de_fg_hi_jk_lm", "str_snake_case SSO expansion");
+        cstr_free(s4);
     }
 
     // Test str_camel_case

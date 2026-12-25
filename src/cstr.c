@@ -29,6 +29,9 @@
  *    amortised O(1) appends with no fractional-factor rounding surprises.
  */
 
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include "cstr.h"
 #include "macros.h"
 #include "simd.h"
@@ -125,6 +128,45 @@ static bool cstr_ensure_cap(cstr* s, size_t need) {
  * Search — fast needle-in-haystack without memmem
  * ---------------------------------------------------------------------- */
 
+#if defined(__SSE2__)
+/** SSE2 first+last-byte filter for long haystacks; returns the first match or NULL. */
+static const char* cstr_search_sse2(const char* hs, size_t hlen, const char* nd, size_t nlen) {
+    const unsigned char first = (unsigned char)nd[0];
+    const unsigned char last = (unsigned char)nd[nlen - 1];
+    const __m128i vfirst = _mm_set1_epi8((char)first);
+    const __m128i vlast = _mm_set1_epi8((char)last);
+    const size_t last_margin = nlen - 1;
+    size_t i = 0;
+    if (hlen >= nlen + 15) {
+        const size_t limit = hlen - nlen - 15;
+        for (; i <= limit; i += 16) {
+            __m128i a = _mm_loadu_si128((const __m128i*)(hs + i));
+            __m128i b = _mm_loadu_si128((const __m128i*)(hs + i + last_margin));
+            uint32_t cand = (uint32_t)_mm_movemask_epi8(
+                _mm_and_si128(_mm_cmpeq_epi8(a, vfirst), _mm_cmpeq_epi8(b, vlast)));
+            while (cand) {
+                unsigned k = (unsigned)__builtin_ctz(cand);
+                const char* cur = hs + i + k;
+                if (nlen == 2 || memcmp(cur + 1, nd + 1, nlen - 2) == 0) return cur;
+                cand &= cand - 1;
+            }
+        }
+    }
+    const char* cur = hs + i;
+    const char* end = hs + hlen - nlen;
+    while (cur <= end) {
+        cur = (const char*)memchr(cur, first, (size_t)(end - cur + 1));
+        if (!cur) return NULL;
+        if ((unsigned char)cur[last_margin] == last &&
+            (nlen == 2 || memcmp(cur + 1, nd + 1, nlen - 2) == 0)) {
+            return cur;
+        }
+        cur++;
+    }
+    return NULL;
+}
+#endif
+
 static const char* cstr_search(const char* hs, size_t hlen, const char* nd, size_t nlen) {
     if (unlikely(nlen == 0)) return hs;
     if (unlikely(hlen < nlen)) return NULL;
@@ -132,6 +174,12 @@ static const char* cstr_search(const char* hs, size_t hlen, const char* nd, size
     /* Single char: Delegate to SIMD memchr */
     if (nlen == 1) return (const char*)memchr(hs, (unsigned char)nd[0], hlen);
 
+#if defined(__SSE2__)
+    return cstr_search_sse2(hs, hlen, nd, nlen);
+#elif !defined(_WIN32) || defined(__MINGW32__)
+    /* POSIX memmem is SIMD-accelerated on glibc/musl/macOS/BSD. */
+    return (const char*)memmem(hs, hlen, nd, nlen);
+#else
     const char* cur = hs;
     const char* end = hs + hlen - nlen;
     unsigned char n_first = (unsigned char)nd[0];
@@ -165,6 +213,7 @@ static const char* cstr_search(const char* hs, size_t hlen, const char* nd, size
     }
 
     return NULL;
+#endif
 }
 
 /* -------------------------------------------------------------------------
@@ -764,6 +813,9 @@ bool cstr_snakecase(cstr* s) {
      * became "hello_wwwwww...").  Build the result in a scratch buffer
      * first; worst case doubles every byte ('_' before each char).
      */
+#if SIZE_MAX < UINT64_MAX
+    if ((size_t)orig > (SIZE_MAX - 1) / 2) return false;
+#endif
     size_t max_out = (size_t)orig * 2;
     char stack_tmp[512];
     char* tmp = stack_tmp;
@@ -799,6 +851,12 @@ bool cstr_snakecase(cstr* s) {
         last_was_underscore = false;
     }
 
+    /* Inserted underscores can make the result longer than the original;
+     * ensure the cstr has room before copying (may promote SSO to heap). */
+    if (!cstr_ensure_cap(s, w + 1)) {
+        if (heap_tmp) free(tmp);
+        return false;
+    }
     memcpy(s->data, tmp, w);
     s->data[w] = '\0';
     s->length = (uint32_t)w;

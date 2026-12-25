@@ -1,0 +1,6 @@
+Initializing key-value pool...
+Starting C Cache Benchmarks (8 threads, 5000000 total ops):
+
+ReadHeavy_90_10_InlineVal     : Completed 5000000 ops in 0.2094 seconds (23883134.25 ops/sec)
+Balanced_50_50_InlineVal      : Completed 5000000 ops in 0.2476 seconds (20193912.61 ops/sec)
+ReadHeavy_90_10_SlabVal       : Completed 5000000 ops in 0.3531 seconds (14161113.64 ops/sec)

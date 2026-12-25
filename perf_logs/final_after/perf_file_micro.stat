@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/home/nabiizy/Code/C/solidc/build/benchmarks/file_micro':
+
+       927,598,606      cycles:u                                                              
+     2,324,938,359      instructions:u                                                        
+       602,647,669      branches:u                                                            
+            78,744      branch-misses:u                                                       
+            98,724      cache-misses:u                                                        
+
+       0.935392602 seconds time elapsed
+
+       0.289039000 seconds user
+       0.634783000 seconds sys
+
+

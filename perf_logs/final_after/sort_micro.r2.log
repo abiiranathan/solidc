@@ -1,0 +1,34 @@
+Sort benchmark (N=1000000)
+
+== generic drop-in sol_qsort ==
+  i32       random     qsort   173.44ns vs sol   139.14ns  ->  1.25x
+  i32       sorted     qsort    36.85ns vs sol     2.06ns  -> 17.90x
+  i32       reverse    qsort    45.65ns vs sol     2.54ns  -> 17.98x
+  i32       all-equal  qsort    37.38ns vs sol     2.00ns  -> 18.68x
+  i32       few-uniq   qsort    63.04ns vs sol    17.72ns  ->  3.56x
+  f64       random     qsort   149.76ns vs sol   153.10ns  ->  0.98x
+  f64       sorted     qsort    34.79ns vs sol     2.40ns  -> 14.47x
+  f64       reverse    qsort    45.52ns vs sol     2.69ns  -> 16.94x
+  f64       all-equal  qsort    33.98ns vs sol     2.39ns  -> 14.24x
+  f64       few-uniq   qsort    56.07ns vs sol    19.17ns  ->  2.93x
+
+== sol_sort_i32 (no comparator, branchless) ==
+  random    qsort   170.30ns vs sol_sort_i32     8.02ns  -> 21.23x
+  sorted    qsort    35.83ns vs sol_sort_i32     1.49ns  -> 23.98x
+  reverse   qsort    43.87ns vs sol_sort_i32     1.11ns  -> 39.51x
+  all-equal qsort    35.84ns vs sol_sort_i32     1.60ns  -> 22.45x
+  few-uniq  qsort    60.22ns vs sol_sort_i32     4.08ns  -> 14.76x
+
+== sol_sort_i64 ==
+  random    qsort   133.32ns vs sol_sort_i64    20.66ns  ->  6.45x
+  sorted    qsort    32.56ns vs sol_sort_i64     1.18ns  -> 27.51x
+  reverse   qsort    40.01ns vs sol_sort_i64     1.55ns  -> 25.81x
+  all-equal qsort    32.00ns vs sol_sort_i64     1.17ns  -> 27.34x
+  few-uniq  qsort    50.57ns vs sol_sort_i64     7.94ns  ->  6.37x
+
+== sol_sort_f64 ==
+  random    qsort   146.23ns vs sol_sort_f64    16.76ns  ->  8.73x
+  sorted    qsort    34.73ns vs sol_sort_f64     1.90ns  -> 18.30x
+  reverse   qsort    43.42ns vs sol_sort_f64     2.06ns  -> 21.09x
+  all-equal qsort    34.61ns vs sol_sort_f64     1.93ns  -> 17.91x
+  few-uniq  qsort    54.16ns vs sol_sort_f64    10.17ns  ->  5.33x

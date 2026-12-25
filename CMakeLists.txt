@@ -60,6 +60,7 @@ option(BUILD_TESTS "Build the tests" ON)
 option(BUILD_BENCHMARKS "Build the benchmarks" ON)
 option(BUILD_SHARED_LIBS "Build shared libraries" OFF)
 option(BUILD_EXAMPLES "Build the examples against the in-tree library" ON)
+option(BUILD_FUZZERS "Build Clang libFuzzer fuzz targets" OFF)
 
 find_package(PCRE2 QUIET COMPONENTS 8BIT)
 find_package(Threads REQUIRED)
@@ -375,6 +376,24 @@ if(NOT MSVC)
         
     install(FILES ${CMAKE_CURRENT_BINARY_DIR}/solidc.pc
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+endif()
+
+# ==============================================================================
+# Fuzzers
+# ==============================================================================
+if(BUILD_FUZZERS)
+    if(NOT CMAKE_C_COMPILER_ID STREQUAL "Clang")
+        message(FATAL_ERROR "BUILD_FUZZERS requires Clang (libFuzzer)")
+    endif()
+    target_compile_options(solidc PRIVATE
+        -fsanitize=fuzzer-no-link,address,undefined
+        -fno-omit-frame-pointer
+    )
+    target_compile_options(xxHash_obj PRIVATE
+        -fsanitize=fuzzer-no-link,address,undefined
+        -fno-omit-frame-pointer
+    )
+    add_subdirectory(fuzz)
 endif()
 
 # ==============================================================================

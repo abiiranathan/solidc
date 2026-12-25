@@ -36,3 +36,10 @@ target_link_libraries(sort_micro PRIVATE solidc pthread)
 
 add_executable(filepath_walk_bench  ${CMAKE_CURRENT_SOURCE_DIR}/filepath_walk_bench.c)
 target_link_libraries(filepath_walk_bench PRIVATE solidc pthread)
+
+add_executable(strings_micro  ${CMAKE_CURRENT_SOURCE_DIR}/strings_micro.c)
+target_link_libraries(strings_micro PRIVATE solidc pthread)
+add_executable(containers_micro  ${CMAKE_CURRENT_SOURCE_DIR}/containers_micro.c)
+target_link_libraries(containers_micro PRIVATE solidc pthread)
+add_executable(math_micro  ${CMAKE_CURRENT_SOURCE_DIR}/math_micro.c)
+target_link_libraries(math_micro PRIVATE solidc pthread)

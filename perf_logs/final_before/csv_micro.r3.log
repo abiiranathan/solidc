@@ -1,0 +1,3 @@
+CSV Micro-Benchmarks (500000 rows)
+  parse :   329.1 ms  (~  225 MB/s)  rows=500000
+  write :   285.6 ms

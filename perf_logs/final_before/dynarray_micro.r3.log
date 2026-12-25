@@ -1,0 +1,7 @@
+dynarray micro-benchmarks (N=400000)
+
+elem B           push        pop        get   insert-mid  swap-remove
+4              14.2ns      5.3ns      1.6ns    24486.2ns          3.5ns
+8              14.8ns      4.7ns      1.5ns    50243.3ns          3.4ns
+24             18.5ns      5.8ns      1.5ns   160784.4ns          3.2ns
+64             29.5ns      9.9ns      1.5ns   953500.3ns          5.9ns

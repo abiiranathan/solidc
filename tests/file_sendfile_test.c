@@ -6,7 +6,9 @@
  * received match. Also covers partial sends and offset tracking.
  */
 #include "../include/file.h"
+#include "../include/lock.h"
 #include "../include/socket.h"
+#include "../include/thread.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -67,6 +69,35 @@ static Socket* connect_to(int port) {
     return s;
 }
 
+typedef struct {
+    Socket* client;
+    char* buf;
+    size_t want;
+    size_t received;
+    Lock lock;
+    Condition cond;
+} recv_ctx_t;
+
+static void* recv_worker(void* arg) {
+    recv_ctx_t* ctx = (recv_ctx_t*)arg;
+    for (;;) {
+        lock_acquire(&ctx->lock);
+        size_t got = ctx->received;
+        lock_release(&ctx->lock);
+        if (got >= ctx->want) break;
+        ssize_t r = socket_recv(ctx->client, ctx->buf + got, ctx->want - got, 0);
+        if (r <= 0) break;
+        lock_acquire(&ctx->lock);
+        ctx->received += (size_t)r;
+        cond_broadcast(&ctx->cond);
+        lock_release(&ctx->lock);
+    }
+    lock_acquire(&ctx->lock);
+    cond_broadcast(&ctx->cond);
+    lock_release(&ctx->lock);
+    return NULL;
+}
+
 /** Writes pattern bytes to a temp file; returns fd or -1. */
 static int make_temp_file(const char* path, size_t size) {
     FILE* f = fopen(path, "wb");
@@ -104,6 +135,18 @@ int main(void) {
     int64_t total_sent = 0;
     int rc;
 
+    /* Drain the client concurrently: the socket buffer is smaller than the
+     * file on many systems, so a blocking sendfile would otherwise deadlock
+     * waiting for a reader that only starts after the send loop. */
+    const size_t TOTAL_WANT = FILE_SIZE + FILE_SIZE / 4;
+    char* recv_buf = (char*)malloc(TOTAL_WANT + 1);
+    recv_ctx_t rx = {.client = client, .buf = recv_buf, .want = TOTAL_WANT, .received = 0};
+    lock_init(&rx.lock);
+    cond_init(&rx.cond);
+    Thread recv_thread;
+    check("receiver thread started",
+          recv_buf && thread_create(&recv_thread, recv_worker, &rx) == 0);
+
     /* Loop until EOF: exercises partial sends naturally */
     while ((rc = (int)file_sendfile(sock_fd, file_fd, &offset, 256 * 1024)) > 0) {
         total_sent += rc;
@@ -112,14 +155,11 @@ int main(void) {
     check("all bytes sent", total_sent == (int64_t)FILE_SIZE);
     check("offset tracked to EOF", offset == (int64_t)FILE_SIZE);
 
-    /* Verify at the client */
-    char* recv_buf = (char*)malloc(FILE_SIZE + 1);
-    size_t received = 0;
-    while (received < FILE_SIZE) {
-        ssize_t r = socket_recv(client, recv_buf + received, FILE_SIZE - received, 0);
-        if (r <= 0) break;
-        received += (size_t)r;
-    }
+    /* Wait for the client to receive the file portion (before partial send). */
+    lock_acquire(&rx.lock);
+    while (rx.received < FILE_SIZE) cond_wait(&rx.cond, &rx.lock);
+    size_t received = rx.received >= FILE_SIZE ? FILE_SIZE : rx.received;
+    lock_release(&rx.lock);
     check("client received all bytes", received == FILE_SIZE);
 
     /* Verify content pattern */
@@ -138,6 +178,11 @@ int main(void) {
     int64_t sent2 = file_sendfile(sock_fd, file_fd, &off2, FILE_SIZE / 4);
     check("partial send from mid-file", sent2 == FILE_SIZE / 4);
     check("offset advanced correctly", off2 == FILE_SIZE / 2 + FILE_SIZE / 4);
+
+    void* recv_ret = NULL;
+    thread_join(recv_thread, &recv_ret);
+    cond_free(&rx.cond);
+    lock_free(&rx.lock);
 
     /* Bad args */
     int64_t bad_off = 0;

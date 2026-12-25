@@ -69,15 +69,16 @@
 
 /* DIB (distance-from-initial-bucket) accessors. */
 #define _RH_DIB(m, i)        ((m)->deleted[i])
-#define _RH_SET_DIB(m, i, d) ((m)->deleted[i] = (size_t)(d))
+#define _RH_SET_DIB(m, i, d) ((m)->deleted[i] = (uint32_t)(d))
 /* Slot is empty when the key pointer is NULL. */
 #define _RH_EMPTY(m, i) ((m)->keys_values[(i) * 2] == NULL)
 
 typedef struct hash_map {
     void** keys_values;            // Interleaved keys and values for better cache locality
-    size_t* deleted;               // DIB (distance-from-initial-bucket) array
+    uint32_t* deleted;             // DIB (distance-from-initial-bucket), 32-bit
     size_t size;                   // Number of active entries
     size_t capacity;               // Map capacity
+    size_t resize_at;              // size at which the next insert triggers growth
     float max_load_factor;         // Configurable load factor threshold
     HashFunction hash;             // Hash function
     KeyCmpFunction key_compare;    // Key comparison function
@@ -140,7 +141,25 @@ static inline size_t calculate_new_capacity(size_t current) {
 }
 
 // Wrapper to match HashFunction signature
-static inline size_t xxhash_wrapper(const void* key, size_t len) { return (size_t)xxhash(key, (size_t)len); }
+static inline size_t xxhash_wrapper(const void* key, size_t len) {
+    return (size_t)xxhash(key, (size_t)len);
+}
+
+// Fast inline dispatch for the built-in hash; avoids an indirect call on the
+// overwhelmingly common default configuration.
+static inline size_t map_hash(const HashMap* m, const void* key, size_t len) {
+    if (m->hash == xxhash_wrapper) return (size_t)xxhash(key, len);
+    return m->hash(key, len);
+}
+
+// Threshold equivalent to `(float)size / capacity >= max_load_factor`, but
+// evaluated once per resize so map_set() has no float division on the hot path.
+static inline size_t compute_resize_at(size_t capacity, float max_load_factor) {
+    size_t t = (size_t)((float)capacity * max_load_factor);
+    if ((float)t / (float)capacity < max_load_factor) t++;
+    if (t > capacity) t = capacity;
+    return t;
+}
 
 // Map creation with better error handling and memory optimization
 HashMap* map_create(const MapConfig* config) {
@@ -148,10 +167,11 @@ HashMap* map_create(const MapConfig* config) {
         return NULL;
     }
 
-    size_t capacity = MAX(
-        MIN_CAPACITY, config->initial_capacity > 0 ? next_power_of_two(config->initial_capacity) : INITIAL_MAP_SIZE);
+    size_t capacity =
+        MAX(MIN_CAPACITY, config->initial_capacity > 0 ? next_power_of_two(config->initial_capacity)
+                                                       : INITIAL_MAP_SIZE);
 
-    if (capacity > SIZE_MAX / 2) {
+    if (capacity > SIZE_MAX / 2 || capacity > UINT32_MAX) {
         return NULL;
     }
 
@@ -166,7 +186,7 @@ HashMap* map_create(const MapConfig* config) {
 
     // Allocate interleaved keys and values for better cache locality
     m->keys_values = (void**)calloc(capacity * 2, sizeof(void*));
-    m->deleted = (size_t*)calloc(capacity, sizeof(size_t));
+    m->deleted = (uint32_t*)calloc(capacity, sizeof(uint32_t));
 
     if (!m->keys_values || !m->deleted) {
         free(m->keys_values);
@@ -177,6 +197,7 @@ HashMap* map_create(const MapConfig* config) {
 
     m->size = 0;
     m->capacity = capacity;
+    m->resize_at = compute_resize_at(capacity, max_load_factor);
     m->max_load_factor = max_load_factor;
     m->hash = config->hash_func ? config->hash_func : xxhash_wrapper;
     m->key_compare = config->key_compare;
@@ -191,17 +212,19 @@ HashMap* map_create(const MapConfig* config) {
 static inline void** get_key_ptr(HashMap* m, size_t index) { return &m->keys_values[index * 2]; }
 
 // Helper to get value pointer from interleaved array
-static inline void** get_value_ptr(HashMap* m, size_t index) { return &m->keys_values[index * 2 + 1]; }
+static inline void** get_value_ptr(HashMap* m, size_t index) {
+    return &m->keys_values[index * 2 + 1];
+}
 
 // map_resize — grow to @p new_capacity and re-insert every element.
 // Allocation failure leaves the original table untouched.
 static bool map_resize(HashMap* m, size_t new_capacity, size_t key_len) {
-    if (new_capacity <= m->capacity || new_capacity > SIZE_MAX / 2) {
+    if (new_capacity <= m->capacity || new_capacity > SIZE_MAX / 2 || new_capacity > UINT32_MAX) {
         return false;
     }
 
     void** new_keys_values = (void**)calloc(new_capacity * 2, sizeof(void*));
-    size_t* new_deleted = (size_t*)calloc(new_capacity, sizeof(size_t));
+    uint32_t* new_deleted = (uint32_t*)calloc(new_capacity, sizeof(uint32_t));
 
     if (!new_keys_values || !new_deleted) {
         free(new_keys_values);
@@ -211,7 +234,7 @@ static bool map_resize(HashMap* m, size_t new_capacity, size_t key_len) {
 
     // Save old data
     void** old_keys_values = m->keys_values;
-    size_t* old_deleted = m->deleted;
+    uint32_t* old_deleted = m->deleted;
     size_t old_capacity = m->capacity;
 
     // Swap in new arrays
@@ -227,7 +250,7 @@ static bool map_resize(HashMap* m, size_t new_capacity, size_t key_len) {
             void* ins_key = old_keys_values[i * 2];
             void* ins_value = old_keys_values[i * 2 + 1];
 
-            size_t hash = m->hash(ins_key, key_len);
+            size_t hash = map_hash(m, ins_key, key_len);
             size_t idx = hash & mask;
             size_t ins_dist = 0;
 
@@ -261,6 +284,7 @@ static bool map_resize(HashMap* m, size_t new_capacity, size_t key_len) {
 
     free(old_keys_values);
     free(old_deleted);
+    m->resize_at = compute_resize_at(new_capacity, m->max_load_factor);
     return true;
 }
 
@@ -272,14 +296,13 @@ bool map_set(HashMap* m, void* key, size_t key_len, void* value) {
     if (!m || !key) return false;
 
     /* Grow before inserting if load would exceed threshold. */
-    size_t total_used = m->size; /* no tombstones in Robin Hood */
-    if ((float)total_used / (float)m->capacity >= m->max_load_factor) {
+    if (m->size >= m->resize_at) {
         size_t new_cap = calculate_new_capacity(m->capacity);
         if (new_cap <= m->capacity || !map_resize(m, new_cap, key_len)) return false;
     }
 
     const size_t mask = m->capacity - 1;
-    size_t hash = m->hash(key, key_len);
+    size_t hash = map_hash(m, key, key_len);
     size_t idx = hash & mask;
 
     /* The element we're about to insert. */
@@ -333,7 +356,7 @@ bool map_set(HashMap* m, void* key, size_t key_len, void* value) {
 void* map_get(HashMap* m, void* key, size_t key_len) {
     if (!m || !key) return NULL;
 
-    const size_t hash = m->hash(key, key_len);
+    const size_t hash = map_hash(m, key, key_len);
     const size_t mask = m->capacity - 1;
     size_t idx = hash & mask;
 
@@ -357,7 +380,7 @@ bool map_remove(HashMap* m, void* key, size_t key_len) {
     if (!m || !key) return false;
 
     const size_t mask = m->capacity - 1;
-    size_t hash = m->hash(key, key_len);
+    size_t hash = map_hash(m, key, key_len);
     size_t idx = hash & mask;
 
     /* Locate the element. */

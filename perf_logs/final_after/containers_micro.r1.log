@@ -1,0 +1,18 @@
+== hashset ==
+add 1M ints                             37.15 ns/op
+contains hit                            25.14 ns/op
+contains miss                           29.49 ns/op
+remove half                             36.88 ns/op
+
+== trie ==
+insert 100k words                       81.05 ns/op
+search hit 100k x10                     42.65 ns/op
+starts_with 100k x5                     16.15 ns/op
+
+== list / slist ==
+list push_back+pop_back                  9.01 ns/op
+slist push_front+pop_front              10.17 ns/op
+
+== channels ==
+chan_send+recv (single thread)          19.26 ns/op
+chan_try_send empty                     34.80 ns/op

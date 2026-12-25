@@ -1,0 +1,16 @@
+== vec ==
+vec3_dot                                 1.19 ns/op
+vec3_cross                               1.01 ns/op
+vec3_normalize_fast                     12.56 ns/op
+vec4_dot                                 0.96 ns/op
+
+== matrix ==
+mat4_mul                                 4.35 ns/op
+mat4_mul_vec4                            4.65 ns/op
+
+== fmat ==
+fmat_mul 96x96                      157176.23 ns/op
+fmat_batch_transform 4096            30296.56 ns/op
+
+== simd ==
+simd_ascii_upper 4KB                   323.21 ns/op

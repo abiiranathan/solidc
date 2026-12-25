@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/heap_micro':
+
+     1,386,154,552      cycles:u                                                              
+     3,127,730,409      instructions:u                                                        
+       684,718,216      branches:u                                                            
+         2,174,575      branch-misses:u                                                       
+        15,299,513      cache-misses:u                                                        
+
+       0.483696379 seconds time elapsed
+
+       0.444065000 seconds user
+       0.034635000 seconds sys
+
+

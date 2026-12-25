@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/dynarray_micro':
+
+    82,222,005,500      cycles:u                                                              
+    38,585,559,416      instructions:u                                                        
+     3,234,751,964      branches:u                                                            
+           298,924      branch-misses:u                                                       
+     3,220,573,416      cache-misses:u                                                        
+
+      23.196600058 seconds time elapsed
+
+      22.763926000 seconds user
+       0.098958000 seconds sys
+
+

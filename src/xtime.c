@@ -8,20 +8,20 @@
 #include <string.h>  // for memset, strlen
 
 #ifdef _WIN32
-    // Windows CRT provides _s variants; adapt them to the _r call sites below.
-    // NULL-return contract matches POSIX so error checks keep working.
-    #include <time.h>
-    #define gmtime_r(timep, result)    (((gmtime_s)((result), (timep)) == 0) ? (result) : NULL)
-    #define localtime_r(timep, result) (((localtime_s)((result), (timep)) == 0) ? (result) : NULL)
+// Windows CRT provides _s variants; adapt them to the _r call sites below.
+// NULL-return contract matches POSIX so error checks keep working.
+#include <time.h>
+#define gmtime_r(timep, result)    (((gmtime_s)((result), (timep)) == 0) ? (result) : NULL)
+#define localtime_r(timep, result) (((localtime_s)((result), (timep)) == 0) ? (result) : NULL)
 #endif
 
 #if defined(__APPLE__) || defined(__unix__) || defined(__linux__)
-    #include <sys/time.h>  // for gettimeofday
+#include <sys/time.h>  // for gettimeofday
 #endif
 
 // Platform-specific includes for high-resolution time
 #if defined(__APPLE__)
-    #include <mach/mach_time.h>
+#include <mach/mach_time.h>
 #endif
 
 /** Nanoseconds per second */
@@ -35,7 +35,9 @@ static const int16_t MAX_TZ_OFFSET = 1439;  // ±23:59
 /**
  * Helper: Checks if a year is a leap year.
  */
-static inline bool is_leap_year(int year) { return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0); }
+static inline bool is_leap_year(int year) {
+    return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+}
 
 /**
  * Helper: Returns the number of days in a given month.
@@ -87,37 +89,42 @@ xtime_error_t xtime_init(xtime_t* t) {
  * Returns 0 on failure.
  */
 static int16_t get_local_tz_offset(time_t timestamp) {
-    struct tm utc_tm, local_tm;
-
-    // Get both UTC and local time representations
-    if (gmtime_r(&timestamp, &utc_tm) == NULL) {
-        return 0;
-    }
+    struct tm local_tm;
     if (localtime_r(&timestamp, &local_tm) == NULL) {
         return 0;
     }
 
-    // Calculate difference in minutes
-    // Account for day boundary crossings
+#if defined(__GLIBC__) || defined(__APPLE__) || defined(__FreeBSD__)
+    /* Broken-down local time carries the exact UTC offset; avoids a second
+     * gmtime_r() conversion on every xtime_now() call. */
+    long offset_sec = local_tm.tm_gmtoff;
+    long total_minutes = offset_sec / 60;
+    if (total_minutes > MAX_TZ_OFFSET || total_minutes < -MAX_TZ_OFFSET) {
+        return 0;
+    }
+    return (int16_t)total_minutes;
+#else
+    struct tm utc_tm;
+    if (gmtime_r(&timestamp, &utc_tm) == NULL) {
+        return 0;
+    }
+
     int day_diff = local_tm.tm_mday - utc_tm.tm_mday;
     int hour_diff = local_tm.tm_hour - utc_tm.tm_hour;
     int min_diff = local_tm.tm_min - utc_tm.tm_min;
 
-    // Adjust for day boundaries
     if (day_diff > 1) {
-        day_diff = -1;  // Wrapped backwards
+        day_diff = -1;
     } else if (day_diff < -1) {
-        day_diff = 1;  // Wrapped forwards
+        day_diff = 1;
     }
 
     int total_minutes = (day_diff * 24 * 60) + (hour_diff * 60) + min_diff;
-
-    // Sanity check
     if (abs(total_minutes) > MAX_TZ_OFFSET) {
         return 0;
     }
-
     return (int16_t)total_minutes;
+#endif
 }
 
 xtime_error_t xtime_now(xtime_t* t) {
@@ -488,8 +495,9 @@ xtime_error_t xtime_to_json(const xtime_t* t, char* buf, size_t buflen) {
     }
 
     // 1. Format Date and Time: YYYY-MM-DDTHH:MM:SS
-    int written = snprintf(buf, buflen, "%04d-%02d-%02dT%02d:%02d:%02d", tm_val.tm_year + 1900, tm_val.tm_mon + 1,
-                           tm_val.tm_mday, tm_val.tm_hour, tm_val.tm_min, tm_val.tm_sec);
+    int written =
+        snprintf(buf, buflen, "%04d-%02d-%02dT%02d:%02d:%02d", tm_val.tm_year + 1900,
+                 tm_val.tm_mon + 1, tm_val.tm_mday, tm_val.tm_hour, tm_val.tm_min, tm_val.tm_sec);
 
     if (written < 0 || (size_t)written >= buflen) {
         return XTIME_ERR_BUFFER_TOO_SMALL;

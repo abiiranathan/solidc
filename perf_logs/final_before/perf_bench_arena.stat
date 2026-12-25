@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/bench_arena':
+
+    14,611,166,233      cycles:u                                                              
+    26,146,651,132      instructions:u                                                        
+     6,257,451,678      branches:u                                                            
+        50,301,358      branch-misses:u                                                       
+       225,175,348      cache-misses:u                                                        
+
+       6.390812589 seconds time elapsed
+
+       4.169633000 seconds user
+       2.136447000 seconds sys
+
+

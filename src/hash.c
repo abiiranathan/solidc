@@ -4,17 +4,18 @@
 #include <string.h>
 
 #ifndef _WIN32
-    #include <pthread.h>
+#include <pthread.h>
 #else
-    #include "../include/platform.h"
+#include "../include/platform.h"
 #endif
 
 #if defined(__x86_64__) || defined(__i386__)
-    #define HASH_ARCH_X86 1
-    #if defined(__GNUC__)
-        #include <nmmintrin.h> /* _mm_crc32_u64 (SSE4.2) */
-        #define HASH_GNU_TARGET_ATTR 1
-    #endif
+#define HASH_ARCH_X86 1
+#if defined(__GNUC__)
+#include <nmmintrin.h> /* _mm_crc32_u64 (SSE4.2) */
+#include <wmmintrin.h> /* _mm_clmulepi64_si128 (PCLMULQDQ) */
+#define HASH_GNU_TARGET_ATTR 1
+#endif
 #endif
 
 /*
@@ -190,6 +191,102 @@ static inline void crc32_init_once(void) {
 #endif
 }
 
+#if defined(HASH_ARCH_X86) && defined(HASH_GNU_TARGET_ATTR)
+/*
+ * CRC-32 IEEE folding with PCLMULQDQ (reflected polynomial 0xEDB88320).
+ * Constants and folding scheme follow V. Gopal et al., "Fast CRC
+ * Computation for Generic Polynomials Using PCLMULQDQ Instruction"
+ * (Intel, 2009).  Requires len >= 64 and len % 16 == 0; returns the
+ * internal (un-inverted) CRC state.
+ */
+__attribute__((target("sse4.2,pclmul"))) static uint32_t crc32_ieee_pclmul(const unsigned char* buf,
+                                                                           size_t len,
+                                                                           uint32_t crc) {
+    static const uint64_t k1k2[] __attribute__((aligned(16))) = {0x0154442bd4ULL, 0x01c6e41596ULL};
+    static const uint64_t k3k4[] __attribute__((aligned(16))) = {0x01751997d0ULL, 0x00ccaa009eULL};
+    static const uint64_t k5k0[]
+        __attribute__((aligned(16))) = {0x0163cd6124ULL, 0x000000000000ULL};
+    static const uint64_t poly[] __attribute__((aligned(16))) = {0x01db710641ULL, 0x01f7011641ULL};
+
+    __m128i x0, x1, x2, x3, x4, x5, x6, x7, x8, y5, y6, y7, y8;
+    x1 = _mm_loadu_si128((const __m128i*)(buf + 0x00));
+    x2 = _mm_loadu_si128((const __m128i*)(buf + 0x10));
+    x3 = _mm_loadu_si128((const __m128i*)(buf + 0x20));
+    x4 = _mm_loadu_si128((const __m128i*)(buf + 0x30));
+    x1 = _mm_xor_si128(x1, _mm_cvtsi32_si128((int)crc));
+    x0 = _mm_load_si128((const __m128i*)k1k2);
+    buf += 64;
+    len -= 64;
+
+    while (len >= 64) {
+        x5 = _mm_clmulepi64_si128(x1, x0, 0x00);
+        x6 = _mm_clmulepi64_si128(x2, x0, 0x00);
+        x7 = _mm_clmulepi64_si128(x3, x0, 0x00);
+        x8 = _mm_clmulepi64_si128(x4, x0, 0x00);
+        x1 = _mm_clmulepi64_si128(x1, x0, 0x11);
+        x2 = _mm_clmulepi64_si128(x2, x0, 0x11);
+        x3 = _mm_clmulepi64_si128(x3, x0, 0x11);
+        x4 = _mm_clmulepi64_si128(x4, x0, 0x11);
+        y5 = _mm_loadu_si128((const __m128i*)(buf + 0x00));
+        y6 = _mm_loadu_si128((const __m128i*)(buf + 0x10));
+        y7 = _mm_loadu_si128((const __m128i*)(buf + 0x20));
+        y8 = _mm_loadu_si128((const __m128i*)(buf + 0x30));
+        x1 = _mm_xor_si128(_mm_xor_si128(x1, x5), y5);
+        x2 = _mm_xor_si128(_mm_xor_si128(x2, x6), y6);
+        x3 = _mm_xor_si128(_mm_xor_si128(x3, x7), y7);
+        x4 = _mm_xor_si128(_mm_xor_si128(x4, x8), y8);
+        buf += 64;
+        len -= 64;
+    }
+
+    x0 = _mm_load_si128((const __m128i*)k3k4);
+    x5 = _mm_clmulepi64_si128(x1, x0, 0x00);
+    x1 = _mm_clmulepi64_si128(x1, x0, 0x11);
+    x1 = _mm_xor_si128(_mm_xor_si128(x1, x2), x5);
+    x5 = _mm_clmulepi64_si128(x1, x0, 0x00);
+    x1 = _mm_clmulepi64_si128(x1, x0, 0x11);
+    x1 = _mm_xor_si128(_mm_xor_si128(x1, x3), x5);
+    x5 = _mm_clmulepi64_si128(x1, x0, 0x00);
+    x1 = _mm_clmulepi64_si128(x1, x0, 0x11);
+    x1 = _mm_xor_si128(_mm_xor_si128(x1, x4), x5);
+
+    while (len >= 16) {
+        x2 = _mm_loadu_si128((const __m128i*)buf);
+        x5 = _mm_clmulepi64_si128(x1, x0, 0x00);
+        x1 = _mm_clmulepi64_si128(x1, x0, 0x11);
+        x1 = _mm_xor_si128(_mm_xor_si128(x1, x2), x5);
+        buf += 16;
+        len -= 16;
+    }
+
+    x2 = _mm_clmulepi64_si128(x1, x0, 0x10);
+    x3 = _mm_setr_epi32(~0, 0, ~0, 0);
+    x1 = _mm_srli_si128(x1, 8);
+    x1 = _mm_xor_si128(x1, x2);
+    x0 = _mm_loadl_epi64((const __m128i*)k5k0);
+    x2 = _mm_srli_si128(x1, 4);
+    x1 = _mm_and_si128(x1, x3);
+    x1 = _mm_clmulepi64_si128(x1, x0, 0x00);
+    x1 = _mm_xor_si128(x1, x2);
+    x0 = _mm_load_si128((const __m128i*)poly);
+    x2 = _mm_and_si128(x1, x3);
+    x2 = _mm_clmulepi64_si128(x2, x0, 0x10);
+    x2 = _mm_and_si128(x2, x3);
+    x2 = _mm_clmulepi64_si128(x2, x0, 0x00);
+    x1 = _mm_xor_si128(x1, x2);
+    return (uint32_t)_mm_extract_epi32(x1, 1);
+}
+
+static int crc32_have_pclmul = -1;
+static inline int crc32_use_pclmul(void) {
+    if (crc32_have_pclmul < 0) {
+        crc32_have_pclmul =
+            __builtin_cpu_supports("pclmul") && __builtin_cpu_supports("sse4.2") ? 1 : 0;
+    }
+    return crc32_have_pclmul;
+}
+#endif
+
 /**
  * CRC32 hash function implementation.
  * Standard CRC32 with polynomial 0xEDB88320, computed with the
@@ -202,6 +299,15 @@ uint32_t solidc_crc32_hash(const void* key, size_t len) {
 
     const unsigned char* data = (const unsigned char*)key;
     uint32_t crc = 0xFFFFFFFFu;
+
+#if defined(HASH_ARCH_X86) && defined(HASH_GNU_TARGET_ATTR)
+    if (len >= 64 && crc32_use_pclmul()) {
+        size_t bulk = len & ~(size_t)15;
+        crc = crc32_ieee_pclmul(data, bulk, crc);
+        data += bulk;
+        len -= bulk;
+    }
+#endif
 
     /* Bulk: consume 16 bytes per iteration. */
     while (len >= 16) {
@@ -399,11 +505,12 @@ static int crc32c_have_hw = -1;
 
 static inline int crc32c_use_hw(void) {
     if (crc32c_have_hw < 0) {
-    #if defined(__GNUC__) && (__GNUC__ > 4 || (__GNUC__ == 4 && __GNUC_MINOR__ >= 8)) || defined(__clang__)
+#if defined(__GNUC__) && (__GNUC__ > 4 || (__GNUC__ == 4 && __GNUC_MINOR__ >= 8)) || \
+    defined(__clang__)
         crc32c_have_hw = __builtin_cpu_supports("sse4.2") ? 1 : 0;
-    #else
+#else
         crc32c_have_hw = 0;
-    #endif
+#endif
     }
     return crc32c_have_hw;
 }
@@ -428,9 +535,10 @@ uint32_t solidc_crc32c_hash(const void* key, size_t len) {
         uint64_t v;
         memcpy(&v, data, 8);
         v ^= (uint64_t)crc;
-        crc = crc32c_table[7][v & 0xFF] ^ crc32c_table[6][(v >> 8) & 0xFF] ^ crc32c_table[5][(v >> 16) & 0xFF] ^
-              crc32c_table[4][(v >> 24) & 0xFF] ^ crc32c_table[3][(v >> 32) & 0xFF] ^
-              crc32c_table[2][(v >> 40) & 0xFF] ^ crc32c_table[1][(v >> 48) & 0xFF] ^ crc32c_table[0][(v >> 56) & 0xFF];
+        crc = crc32c_table[7][v & 0xFF] ^ crc32c_table[6][(v >> 8) & 0xFF] ^
+              crc32c_table[5][(v >> 16) & 0xFF] ^ crc32c_table[4][(v >> 24) & 0xFF] ^
+              crc32c_table[3][(v >> 32) & 0xFF] ^ crc32c_table[2][(v >> 40) & 0xFF] ^
+              crc32c_table[1][(v >> 48) & 0xFF] ^ crc32c_table[0][(v >> 56) & 0xFF];
         data += 8;
         len -= 8;
     }

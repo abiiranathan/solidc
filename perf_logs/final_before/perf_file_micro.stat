@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/file_micro':
+
+     1,095,901,588      cycles:u                                                              
+     2,775,346,454      instructions:u                                                        
+       702,739,510      branches:u                                                            
+            88,571      branch-misses:u                                                       
+           121,313      cache-misses:u                                                        
+
+       0.992286527 seconds time elapsed
+
+       0.342408000 seconds user
+       0.638280000 seconds sys
+
+

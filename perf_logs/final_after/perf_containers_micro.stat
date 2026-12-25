@@ -1,0 +1,15 @@
+
+ Performance counter stats for './build/benchmarks/containers_micro':
+
+       783,757,568      cycles:u                                                              
+     1,513,397,072      instructions:u                                                        
+       396,898,418      branches:u                                                            
+         1,640,453      branch-misses:u                                                       
+        10,153,696      cache-misses:u                                                        
+
+       0.251581381 seconds time elapsed
+
+       0.241414000 seconds user
+       0.006871000 seconds sys
+
+

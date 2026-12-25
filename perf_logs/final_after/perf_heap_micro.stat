@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/home/nabiizy/Code/C/solidc/build/benchmarks/heap_micro':
+
+     1,284,547,738      cycles:u                                                              
+     2,688,297,702      instructions:u                                                        
+       592,478,027      branches:u                                                            
+         7,937,731      branch-misses:u                                                       
+        15,538,943      cache-misses:u                                                        
+
+       0.437815673 seconds time elapsed
+
+       0.394274000 seconds user
+       0.039552000 seconds sys
+
+

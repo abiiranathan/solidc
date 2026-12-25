@@ -1,0 +1,36 @@
+=== Filepath Walk Benchmark: dir_walk vs dir_walkx (lazy) ===
+Kernel: 7.3.10-6-omarchy
+CPU: Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz
+
+--- Small tree (1/20/3) ---
+Tree: 83 entries
+  dir_walk (eager):          0.05 ms   552 ns/entry
+  dir_walkx (is_dir):        0.01 ms   115 ns/entry  79.1% faster (4.8x)
+  dir_walkx (full attrs):    0.05 ms   552 ns/entry  -0.1% slower
+  dir_walkx (count only):    0.01 ms   113 ns/entry  79.5% faster
+
+--- Medium tree (2/50/4) ---
+Tree: 1070 entries
+  dir_walk (eager):          0.55 ms   511 ns/entry
+  dir_walkx (is_dir):        0.08 ms    73 ns/entry  85.7% faster (7.0x)
+  dir_walkx (full attrs):    0.54 ms   507 ns/entry  0.9% faster
+  dir_walkx (count only):    0.08 ms    72 ns/entry  86.0% faster
+
+--- Large tree (3/100/5) - 17k entries ---
+Tree: 15755 entries
+  dir_walk (eager):         10.33 ms   655 ns/entry
+  dir_walkx (is_dir):        1.40 ms    89 ns/entry  86.5% faster (7.4x)
+  dir_walkx (full attrs):   10.11 ms   642 ns/entry  2.1% faster
+  dir_walkx (count only):    1.26 ms    80 ns/entry  87.8% faster
+
+--- Flat dir (5000 files) ---
+Tree: 5000 entries
+  dir_walk (eager):          2.85 ms   570 ns/entry
+  dir_walkx (is_dir):        0.19 ms    38 ns/entry  93.4% faster (15.1x)
+  dir_walkx (full attrs):    2.74 ms   548 ns/entry  3.8% faster
+  dir_walkx (count only):    0.18 ms    35 ns/entry  93.8% faster
+
+=== Summary ===
+dir_walkx with lazy is_dir check is 3-4x faster than dir_walk
+when the callback only needs to know is_dir/is_file (common case).
+Even with full attrs, dir_walkx is slightly faster due to fd-based traversal.

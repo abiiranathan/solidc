@@ -3,7 +3,7 @@
  * CMake defines it via -D_DARWIN_C_SOURCE, but defining it here makes the
  * file self-contained for standalone builds. */
 #if defined(__APPLE__) && !defined(_DARWIN_C_SOURCE)
-    #define _DARWIN_C_SOURCE 1
+#define _DARWIN_C_SOURCE 1
 #endif
 
 #include "../include/file.h"
@@ -14,20 +14,21 @@
 #include <string.h>
 
 #ifndef _WIN32
-    #include <sys/stat.h> /* fstat, S_ISREG for the file_readall fast path */
-    #ifdef __linux__
-        #include <linux/version.h>
-        #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 5, 0)
-            #define HAVE_COPY_FILE_RANGE 1
-        #endif
-    #endif
+#include <sys/stat.h> /* fstat, S_ISREG for the file_readall fast path */
+#ifdef __linux__
+#include <linux/version.h>
+#include <sys/mman.h> /* madvise MADV_HUGEPAGE on large readall buffers */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 5, 0)
+#define HAVE_COPY_FILE_RANGE 1
+#endif
+#endif
 #endif
 
 #ifdef _WIN32
-    #include <io.h>
+#include <io.h>
 #else
-    #include <pwd.h>
-    #include <sys/types.h>
+#include <pwd.h>
+#include <sys/types.h>
 #endif
 
 /** Human-readable size formatting precision threshold. */
@@ -35,12 +36,14 @@
 
 /** Buffer size for file copy operations. */
 #define COPY_BUFSIZE 65536
+/** Maximum bytes per copy_file_range() syscall (reduces syscall count on large files). */
+#define COPY_FILE_RANGE_MAX (16u << 20)
 
 /** Maximum safe file size for readall operations (1GB). */
 #define MAX_READALL_SIZE (1ULL << 30)
 
-/** Extracts the platform-native handle (fd on POSIX, HANDLE on Windows) from a FILE* stream. @param stream The FILE*
- * stream. @return Native handle or INVALID_NATIVE_HANDLE on error. */
+/** Extracts the platform-native handle (fd on POSIX, HANDLE on Windows) from a FILE* stream. @param
+ * stream The FILE* stream. @return Native handle or INVALID_NATIVE_HANDLE on error. */
 static native_handle_t get_native_handle(FILE* stream) {
     if (!stream) {
         return INVALID_NATIVE_HANDLE;
@@ -66,8 +69,8 @@ static native_handle_t get_native_handle(FILE* stream) {
  */
 #ifdef _WIN32
 
-/** Converts Windows FILETIME (100 ns intervals since 1601) to a Unix timestamp in seconds since 1970. @param ft Windows
- * FILETIME structure. @return Unix timestamp (seconds since epoch). */
+/** Converts Windows FILETIME (100 ns intervals since 1601) to a Unix timestamp in seconds since
+ * 1970. @param ft Windows FILETIME structure. @return Unix timestamp (seconds since epoch). */
 static time_t filetime_to_unix(const FILETIME* ft) {
     ULARGE_INTEGER ull;
     ull.LowPart = ft->dwLowDateTime;
@@ -76,9 +79,10 @@ static time_t filetime_to_unix(const FILETIME* ft) {
     return (time_t)((ull.QuadPart / 10000000ULL) - 11644473600ULL);
 }
 
-/** Populates FileAttributes from a file path (Windows implementation via GetFileAttributesExA; executability is
- * inferred from the .exe/.bat/.cmd/.com extension). @param path Full path to the file. @param attr Output
- * FileAttributes structure to populate. @return 0 on success, -1 on error (errno is set). */
+/** Populates FileAttributes from a file path (Windows implementation via GetFileAttributesExA;
+ * executability is inferred from the .exe/.bat/.cmd/.com extension). @param path Full path to the
+ * file. @param attr Output FileAttributes structure to populate. @return 0 on success, -1 on error
+ * (errno is set). */
 int populate_file_attrs(const char* path, FileAttributes* attr) {
     WIN32_FILE_ATTRIBUTE_DATA file_info;
     if (!GetFileAttributesExA(path, GetFileExInfoStandard, &file_info)) {
@@ -129,9 +133,10 @@ int populate_file_attrs(const char* path, FileAttributes* attr) {
 
 #else  // Unix/Linux/macOS
 
-/** Populates FileAttributes from a file path (POSIX implementation using lstat, so symlinks are detected without being
- * followed; hidden means a leading '.'). @param path Full path to the file. @param attr Output FileAttributes structure
- * to populate. @return 0 on success, -1 on error (errno is set). */
+/** Populates FileAttributes from a file path (POSIX implementation using lstat, so symlinks are
+ * detected without being followed; hidden means a leading '.'). @param path Full path to the file.
+ * @param attr Output FileAttributes structure to populate. @return 0 on success, -1 on error (errno
+ * is set). */
 int populate_file_attrs(const char* path, FileAttributes* attr) {
     if (!attr) {
         errno = EINVAL;
@@ -164,29 +169,29 @@ int populate_file_attrs(const char* path, FileAttributes* attr) {
         attr->attrs |= FATTR_SYMLINK;
     }
 
-    #ifdef S_ISCHR
+#ifdef S_ISCHR
     if (S_ISCHR(st.st_mode)) {
         attr->attrs |= FATTR_CHARDEV;
     }
-    #endif
+#endif
 
-    #ifdef S_ISBLK
+#ifdef S_ISBLK
     if (S_ISBLK(st.st_mode)) {
         attr->attrs |= FATTR_BLOCKDEV;
     }
-    #endif
+#endif
 
-    #ifdef S_ISFIFO
+#ifdef S_ISFIFO
     if (S_ISFIFO(st.st_mode)) {
         attr->attrs |= FATTR_FIFO;
     }
-    #endif
+#endif
 
-    #ifdef S_ISSOCK
+#ifdef S_ISSOCK
     if (S_ISSOCK(st.st_mode)) {
         attr->attrs |= FATTR_SOCKET;
     }
-    #endif
+#endif
 
     // Check if hidden (starts with '.' on Unix)
     const char* name = path;
@@ -206,10 +211,10 @@ int populate_file_attrs(const char* path, FileAttributes* attr) {
 }
 #endif  // _WIN32
 
-/** @brief Opens a file and fills @p file with its stream, native handle, and attributes; on any failure the stream is
- * closed and errno explains why. @param file Pointer to file_t structure to initialize. @param filename Path to the
- * file to open. @param mode fopen-style mode string (e.g. "r", "wb+", "a"). @return FILE_SUCCESS on success,
- * appropriate error code otherwise. */
+/** @brief Opens a file and fills @p file with its stream, native handle, and attributes; on any
+ * failure the stream is closed and errno explains why. @param file Pointer to file_t structure to
+ * initialize. @param filename Path to the file to open. @param mode fopen-style mode string (e.g.
+ * "r", "wb+", "a"). @return FILE_SUCCESS on success, appropriate error code otherwise. */
 file_result_t file_open(file_t* file, const char* filename, const char* mode) {
     if (!filename || !mode) {
         errno = EINVAL;
@@ -246,8 +251,8 @@ file_result_t file_open(file_t* file, const char* filename, const char* mode) {
     return FILE_SUCCESS;
 }
 
-/** @brief Closes the stream and invalidates the native handle; safe to call multiple times or on uninitialized
- * structures. @param file Pointer to the file_t structure. */
+/** @brief Closes the stream and invalidates the native handle; safe to call multiple times or on
+ * uninitialized structures. @param file Pointer to the file_t structure. */
 void file_close(file_t* file) {
     if (file->stream) {
         fclose(file->stream);
@@ -256,9 +261,10 @@ void file_close(file_t* file) {
     file->native_handle = INVALID_NATIVE_HANDLE;
 }
 
-/** @brief Flushes pending writes, then truncates or extends the file to @p length bytes via the native handle. @param
- * file Pointer to the opened file_t structure (needs write permission). @param length Desired file length in bytes;
- * negative values are rejected. @return FILE_SUCCESS on success, appropriate error code otherwise. */
+/** @brief Flushes pending writes, then truncates or extends the file to @p length bytes via the
+ * native handle. @param file Pointer to the opened file_t structure (needs write permission).
+ * @param length Desired file length in bytes; negative values are rejected. @return FILE_SUCCESS on
+ * success, appropriate error code otherwise. */
 file_result_t file_truncate(file_t* file, int64_t length) {
     if (length < 0) {
         errno = EINVAL;
@@ -272,7 +278,8 @@ file_result_t file_truncate(file_t* file, int64_t length) {
 
 #ifdef _WIN32
     LARGE_INTEGER li = {.QuadPart = length};
-    if (!SetFilePointerEx(file->native_handle, li, NULL, FILE_BEGIN) || !SetEndOfFile(file->native_handle)) {
+    if (!SetFilePointerEx(file->native_handle, li, NULL, FILE_BEGIN) ||
+        !SetEndOfFile(file->native_handle)) {
         errno = EIO;
         return FILE_ERROR_IO_FAILED;
     }
@@ -285,10 +292,10 @@ file_result_t file_truncate(file_t* file, int64_t length) {
     return FILE_SUCCESS;
 }
 
-/** @brief Formats @p size in human-readable units (B..EB), printing whole numbers when within HUMAN_SIZE_EPSILON of an
- * integer, else two decimals. @param size File size in bytes. @param buf Output buffer; needs at least 8 bytes (e.g.
- * "1024.00 B"). @param len Capacity of @p buf. @return FILE_SUCCESS on success, FILE_ERROR_INVALID_ARGS if the buffer
- * is NULL or too small. */
+/** @brief Formats @p size in human-readable units (B..EB), printing whole numbers when within
+ * HUMAN_SIZE_EPSILON of an integer, else two decimals. @param size File size in bytes. @param buf
+ * Output buffer; needs at least 8 bytes (e.g. "1024.00 B"). @param len Capacity of @p buf. @return
+ * FILE_SUCCESS on success, FILE_ERROR_INVALID_ARGS if the buffer is NULL or too small. */
 file_result_t filesize_tostring(uint64_t size, char* buf, size_t len) {
     if (!buf || len < 8) {  // Minimum for "1024.00 B"
         return FILE_ERROR_INVALID_ARGS;
@@ -322,10 +329,10 @@ file_result_t filesize_tostring(uint64_t size, char* buf, size_t len) {
     return (written > 0 && (size_t)written < len) ? FILE_SUCCESS : FILE_ERROR_INVALID_ARGS;
 }
 
-/** @brief Buffered fread wrapper; returns 0 for NULL buffer or zero size/count instead of touching the stream. @param
- * file Pointer to the opened file_t structure. @param buffer Buffer to store read data. @param size Size of each
- * element. @param count Number of elements to read. @return Number of elements successfully read; use feof/ferror for
- * status. */
+/** @brief Buffered fread wrapper; returns 0 for NULL buffer or zero size/count instead of touching
+ * the stream. @param file Pointer to the opened file_t structure. @param buffer Buffer to store
+ * read data. @param size Size of each element. @param count Number of elements to read. @return
+ * Number of elements successfully read; use feof/ferror for status. */
 size_t file_read(const file_t* file, void* buffer, size_t size, size_t count) {
     if (!buffer || size == 0 || count == 0) {
         return 0;
@@ -333,9 +340,10 @@ size_t file_read(const file_t* file, void* buffer, size_t size, size_t count) {
     return fread(buffer, size, count, file->stream);
 }
 
-/** @brief Buffered fwrite wrapper; does not flush the stream. Returns 0 for NULL buffer or zero size/count. @param file
- * Pointer to the opened file_t structure. @param buffer Data to write. @param size Size of each element. @param count
- * Number of elements to write. @return Number of elements successfully written; use ferror for status. */
+/** @brief Buffered fwrite wrapper; does not flush the stream. Returns 0 for NULL buffer or zero
+ * size/count. @param file Pointer to the opened file_t structure. @param buffer Data to write.
+ * @param size Size of each element. @param count Number of elements to write. @return Number of
+ * elements successfully written; use ferror for status. */
 size_t file_write(file_t* file, const void* buffer, size_t size, size_t count) {
     if (!buffer || size == 0 || count == 0) {
         return 0;
@@ -343,9 +351,9 @@ size_t file_write(file_t* file, const void* buffer, size_t size, size_t count) {
     return fwrite(buffer, size, count, file->stream);
 }
 
-/** @brief Writes a null-terminated string to the file, excluding the null terminator. @param file Pointer to the opened
- * file_t structure. @param str Null-terminated string to write. @return Number of bytes written; 0 if @p str is NULL or
- * empty. */
+/** @brief Writes a null-terminated string to the file, excluding the null terminator. @param file
+ * Pointer to the opened file_t structure. @param str Null-terminated string to write. @return
+ * Number of bytes written; 0 if @p str is NULL or empty. */
 size_t file_write_string(file_t* file, const char* str) {
     if (!str) {
         return 0;
@@ -354,10 +362,11 @@ size_t file_write_string(file_t* file, const char* str) {
     return (len > 0) ? fwrite(str, 1, len, file->stream) : 0;
 }
 
-/** @brief Positioned read that leaves the file pointer untouched (pread on POSIX; OVERLAPPED ReadFile on Windows, where
- * ERROR_HANDLE_EOF maps to 0). @param file Pointer to the opened file_t structure. @param buffer Buffer to store read
- * data. @param size Number of bytes to read. @param offset File offset to read from; must be >= 0. @return Bytes read
- * on success, 0 on EOF, -1 on error (errno is set). */
+/** @brief Positioned read that leaves the file pointer untouched (pread on POSIX; OVERLAPPED
+ * ReadFile on Windows, where ERROR_HANDLE_EOF maps to 0). @param file Pointer to the opened file_t
+ * structure. @param buffer Buffer to store read data. @param size Number of bytes to read. @param
+ * offset File offset to read from; must be >= 0. @return Bytes read on success, 0 on EOF, -1 on
+ * error (errno is set). */
 ssize_t file_pread(const file_t* file, void* buffer, size_t size, int64_t offset) {
     if (!buffer || size == 0 || offset < 0) {
         errno = EINVAL;
@@ -365,7 +374,9 @@ ssize_t file_pread(const file_t* file, void* buffer, size_t size, int64_t offset
     }
 
 #ifdef _WIN32
-    OVERLAPPED ov = {.Offset = (DWORD)(offset & 0xFFFFFFFF), .OffsetHigh = (DWORD)(offset >> 32), .hEvent = NULL};
+    OVERLAPPED ov = {.Offset = (DWORD)(offset & 0xFFFFFFFF),
+                     .OffsetHigh = (DWORD)(offset >> 32),
+                     .hEvent = NULL};
 
     DWORD bytes_read;
     if (!ReadFile(file->native_handle, buffer, (DWORD)size, &bytes_read, &ov)) {
@@ -382,10 +393,11 @@ ssize_t file_pread(const file_t* file, void* buffer, size_t size, int64_t offset
 #endif
 }
 
-/** @brief Positioned write that leaves the file pointer untouched (pwrite on POSIX; OVERLAPPED WriteFile on Windows).
- * @param file Pointer to the opened file_t structure. @param buffer Data to write. @param size Number of bytes to
- * write. @param offset File offset to write to; must be >= 0. @return Bytes written on success, -1 on error (errno is
- * set). */
+/** @brief Positioned write that leaves the file pointer untouched (pwrite on POSIX; OVERLAPPED
+ * WriteFile on Windows).
+ * @param file Pointer to the opened file_t structure. @param buffer Data to write. @param size
+ * Number of bytes to write. @param offset File offset to write to; must be >= 0. @return Bytes
+ * written on success, -1 on error (errno is set). */
 ssize_t file_pwrite(file_t* file, const void* buffer, size_t size, int64_t offset) {
     if (!buffer || size == 0 || offset < 0) {
         errno = EINVAL;
@@ -393,7 +405,9 @@ ssize_t file_pwrite(file_t* file, const void* buffer, size_t size, int64_t offse
     }
 
 #ifdef _WIN32
-    OVERLAPPED ov = {.Offset = (DWORD)(offset & 0xFFFFFFFF), .OffsetHigh = (DWORD)(offset >> 32), .hEvent = NULL};
+    OVERLAPPED ov = {.Offset = (DWORD)(offset & 0xFFFFFFFF),
+                     .OffsetHigh = (DWORD)(offset >> 32),
+                     .hEvent = NULL};
 
     DWORD bytes_written;
     if (!WriteFile(file->native_handle, buffer, (DWORD)size, &bytes_written, &ov)) {
@@ -406,11 +420,12 @@ ssize_t file_pwrite(file_t* file, const void* buffer, size_t size, int64_t offse
 #endif
 }
 
-/** @brief Reads the whole file into a malloc'd buffer, reading from offset 0 and restoring the original position
- * afterwards. POSIX regular files take an fstat+read fast path that skips stdio's extra copy; non-regular files fall
- * back to the fseek/fread path. @param file Pointer to the opened file_t structure. @param size_out Optional pointer to
- * store the number of bytes read. @return Allocated buffer the caller must free() (a valid 1-byte buffer for empty
- * files), or NULL on error with errno set. */
+/** @brief Reads the whole file into a malloc'd buffer, reading from offset 0 and restoring the
+ * original position afterwards. POSIX regular files take an fstat+read fast path that skips stdio's
+ * extra copy; non-regular files fall back to the fseek/fread path. @param file Pointer to the
+ * opened file_t structure. @param size_out Optional pointer to store the number of bytes read.
+ * @return Allocated buffer the caller must free() (a valid 1-byte buffer for empty files), or NULL
+ * on error with errno set. */
 void* file_readall(file_t* file, size_t* size_out) {
     if (!file || !file->stream) {
         errno = EINVAL;
@@ -439,6 +454,13 @@ void* file_readall(file_t* file, size_t* size_out) {
             errno = ENOMEM;
             return NULL;
         }
+#ifdef __linux__
+        /* Large destination buffers are dominated by first-touch page faults;
+         * ask for transparent huge pages when the size justifies it. */
+        if (want >= (2u << 20)) {
+            (void)madvise(buffer, want, MADV_HUGEPAGE);
+        }
+#endif
 
         /* Read from offset 0 regardless of the current position, matching
          * the legacy behaviour of rewind-then-read. */
@@ -528,7 +550,8 @@ void* file_readall(file_t* file, size_t* size_out) {
         return NULL;
     }
 
-    // Update attrs.size with most recent size after reading, since file could have changed since open
+    // Update attrs.size with most recent size after reading, since file could have changed since
+    // open
     file->attr.size = (size_t)current_size;
 
     if (size_out) {
@@ -537,14 +560,15 @@ void* file_readall(file_t* file, size_t* size_out) {
     return buffer;
 }
 
-/** @brief Attempts a non-blocking exclusive advisory lock on the whole file (F_SETLK on POSIX, LockFileEx on Windows).
- * @param file Pointer to the opened file_t structure. @return FILE_SUCCESS if locked, FILE_ERROR_LOCK_FAILED if already
- * locked elsewhere, other error codes for system failures. */
+/** @brief Attempts a non-blocking exclusive advisory lock on the whole file (F_SETLK on POSIX,
+ * LockFileEx on Windows).
+ * @param file Pointer to the opened file_t structure. @return FILE_SUCCESS if locked,
+ * FILE_ERROR_LOCK_FAILED if already locked elsewhere, other error codes for system failures. */
 file_result_t file_lock(const file_t* file) {
 #ifdef _WIN32
     OVERLAPPED overlapped = {0};
-    if (LockFileEx(file->native_handle, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, MAXDWORD, MAXDWORD,
-                   &overlapped)) {
+    if (LockFileEx(file->native_handle, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0,
+                   MAXDWORD, MAXDWORD, &overlapped)) {
         return FILE_SUCCESS;
     }
 
@@ -569,8 +593,9 @@ file_result_t file_lock(const file_t* file) {
 #endif
 }
 
-/** @brief Releases the advisory lock taken by file_lock(); POSIX unlock of an unlocked file still succeeds. @param file
- * Pointer to the opened file_t structure. @return FILE_SUCCESS on success, FILE_ERROR_SYSTEM_ERROR otherwise. */
+/** @brief Releases the advisory lock taken by file_lock(); POSIX unlock of an unlocked file still
+ * succeeds. @param file Pointer to the opened file_t structure. @return FILE_SUCCESS on success,
+ * FILE_ERROR_SYSTEM_ERROR otherwise. */
 file_result_t file_unlock(const file_t* file) {
 #ifdef _WIN32
     OVERLAPPED overlapped = {0};
@@ -589,11 +614,12 @@ file_result_t file_unlock(const file_t* file) {
 #endif
 }
 
-/** @brief Copies from src's current position to EOF, appending at dst's current position, then flushes dst. On Linux
- * regular files it uses copy_file_range(2) inside the kernel (falling back on EXDEV/EOPNOTSUPP and friends before
- * anything is copied); otherwise a 64 KB read/write loop is used. @param src Source file (must be open for reading).
- * @param dst Destination file (must be open for writing). @return FILE_SUCCESS on success, appropriate error code
- * otherwise. */
+/** @brief Copies from src's current position to EOF, appending at dst's current position, then
+ * flushes dst. On Linux regular files it uses copy_file_range(2) inside the kernel (falling back on
+ * EXDEV/EOPNOTSUPP and friends before anything is copied); otherwise a 64 KB read/write loop is
+ * used. @param src Source file (must be open for reading).
+ * @param dst Destination file (must be open for writing). @return FILE_SUCCESS on success,
+ * appropriate error code otherwise. */
 file_result_t file_copy(const file_t* src, file_t* dst) {
     /*
      * Fast path (Perf #10): on Linux, copy_file_range(2) performs the copy
@@ -648,12 +674,14 @@ file_result_t file_copy(const file_t* src, file_t* dst) {
 
         off_t sent = 0;
         while (sent < remaining) {
-            size_t chunk = (remaining - sent > (off_t)COPY_BUFSIZE) ? COPY_BUFSIZE : (size_t)(remaining - sent);
-            ssize_t n = copy_file_range(src->native_handle, NULL, dst->native_handle, NULL, chunk, 0);
+            off_t left = remaining - sent;
+            size_t chunk = (left > (off_t)COPY_FILE_RANGE_MAX) ? COPY_FILE_RANGE_MAX : (size_t)left;
+            ssize_t n =
+                copy_file_range(src->native_handle, NULL, dst->native_handle, NULL, chunk, 0);
             if (n < 0) {
                 if (errno == EINTR) continue;
-                if (sent == 0 &&
-                    (errno == EXDEV || errno == EOPNOTSUPP || errno == EINVAL || errno == ENOSYS || errno == EBADF)) {
+                if (sent == 0 && (errno == EXDEV || errno == EOPNOTSUPP || errno == EINVAL ||
+                                  errno == ENOSYS || errno == EBADF)) {
                     goto fallback; /* kernel/fs cannot help; nothing copied */
                 }
                 return FILE_ERROR_IO_FAILED;
@@ -701,11 +729,12 @@ file_result_t file_copy(const file_t* src, file_t* dst) {
     return FILE_SUCCESS;
 }
 
-/** @brief Memory-maps @p length bytes from the start of the file (mmap MAP_SHARED on POSIX; CreateFileMapping +
- * MapViewOfFile on Windows). @param file Pointer to the opened file_t structure. @param length Number of bytes to map;
- * must be > 0. @param read_access Request read access to the mapping. @param write_access Request write access to the
- * mapping (at least one access flag must be set). @return Pointer to mapped memory on success, NULL on failure (errno
- * is set); release with file_munmap(). */
+/** @brief Memory-maps @p length bytes from the start of the file (mmap MAP_SHARED on POSIX;
+ * CreateFileMapping + MapViewOfFile on Windows). @param file Pointer to the opened file_t
+ * structure. @param length Number of bytes to map; must be > 0. @param read_access Request read
+ * access to the mapping. @param write_access Request write access to the mapping (at least one
+ * access flag must be set). @return Pointer to mapped memory on success, NULL on failure (errno is
+ * set); release with file_munmap(). */
 void* file_mmap(const file_t* file, size_t length, bool read_access, bool write_access) {
     if (length == 0 || (!read_access && !write_access)) {
         errno = EINVAL;
@@ -716,7 +745,8 @@ void* file_mmap(const file_t* file, size_t length, bool read_access, bool write_
     DWORD protect = write_access ? PAGE_READWRITE : PAGE_READONLY;
     DWORD access = write_access ? FILE_MAP_WRITE : FILE_MAP_READ;
 
-    HANDLE mapping = CreateFileMapping(file->native_handle, NULL, protect, (DWORD)(length >> 32), (DWORD)length, NULL);
+    HANDLE mapping = CreateFileMapping(file->native_handle, NULL, protect, (DWORD)(length >> 32),
+                                       (DWORD)length, NULL);
     if (!mapping) {
         errno = EIO;
         return NULL;
@@ -739,9 +769,9 @@ void* file_mmap(const file_t* file, size_t length, bool read_access, bool write_
 #endif
 }
 
-/** @brief Unmaps a region previously returned by file_mmap(). @param addr Pointer to the mapped region. @param length
- * Length of the mapping (must match file_mmap; ignored on Windows). @return FILE_SUCCESS on success, an error code
- * otherwise. */
+/** @brief Unmaps a region previously returned by file_mmap(). @param addr Pointer to the mapped
+ * region. @param length Length of the mapping (must match file_mmap; ignored on Windows). @return
+ * FILE_SUCCESS on success, an error code otherwise. */
 file_result_t file_munmap(void* addr, size_t length) {
     if (!addr) {
         return FILE_ERROR_INVALID_ARGS;
@@ -755,12 +785,15 @@ file_result_t file_munmap(void* addr, size_t length) {
 #endif
 }
 
-/** @brief Flushes any buffered data to the underlying file. @param file Pointer to the opened file_t structure. @return
- * FILE_SUCCESS on success, FILE_ERROR_IO_FAILED otherwise. */
-file_result_t file_flush(file_t* file) { return (fflush(file->stream) == 0) ? FILE_SUCCESS : FILE_ERROR_IO_FAILED; }
+/** @brief Flushes any buffered data to the underlying file. @param file Pointer to the opened
+ * file_t structure. @return FILE_SUCCESS on success, FILE_ERROR_IO_FAILED otherwise. */
+file_result_t file_flush(file_t* file) {
+    return (fflush(file->stream) == 0) ? FILE_SUCCESS : FILE_ERROR_IO_FAILED;
+}
 
-/** @brief Returns the current byte offset of the native handle, bypassing stdio buffering. @param file Pointer to the
- * opened file_t structure. @return Current position, or -1 on error (errno is set). */
+/** @brief Returns the current byte offset of the native handle, bypassing stdio buffering. @param
+ * file Pointer to the opened file_t structure. @return Current position, or -1 on error (errno is
+ * set). */
 int64_t file_tell(const file_t* file) {
 #ifdef _WIN32
     LARGE_INTEGER zero = {0};
@@ -776,10 +809,11 @@ int64_t file_tell(const file_t* file) {
 #endif
 }
 
-/** @brief Flushes pending writes, seeks the native handle relative to @p whence, and resynchronises the FILE* position
- * with the descriptor. @param file Pointer to the opened file_t structure. @param offset Offset relative to whence.
- * @param whence SEEK_SET, SEEK_CUR or SEEK_END (anything else is EINVAL). @return FILE_SUCCESS on success, appropriate
- * error code otherwise. */
+/** @brief Flushes pending writes, seeks the native handle relative to @p whence, and resynchronises
+ * the FILE* position with the descriptor. @param file Pointer to the opened file_t structure.
+ * @param offset Offset relative to whence.
+ * @param whence SEEK_SET, SEEK_CUR or SEEK_END (anything else is EINVAL). @return FILE_SUCCESS on
+ * success, appropriate error code otherwise. */
 file_result_t file_seek(file_t* file, int64_t offset, int whence) {
     // Flush any pending writes before seeking
     if (fflush(file->stream) != 0) {
@@ -833,18 +867,18 @@ file_result_t file_seek(file_t* file, int64_t offset, int whence) {
  * Cross-platform sendfile
  *
  * Linux:   <sys/sendfile.h>  ssize_t sendfile(int out, int in, off_t *off, size_t n)
- * macOS:   <sys/socket.h>    int sendfile(int fd, int s, off_t off, off_t *len, struct sf_hdtr *hd, int flags)
- *          file \u2192 socket only; file\u2192file must use fallback/copyfile
- * FreeBSD: <sys/socket.h> + <sys/uio.h>  int sendfile(int fd, int s, off_t off, size_t n, struct sf_hdtr *hd, off_t
- * *sbytes, int flags)
+ * macOS:   <sys/socket.h>    int sendfile(int fd, int s, off_t off, off_t *len, struct sf_hdtr *hd,
+ * int flags) file \u2192 socket only; file\u2192file must use fallback/copyfile FreeBSD:
+ * <sys/socket.h> + <sys/uio.h>  int sendfile(int fd, int s, off_t off, size_t n, struct sf_hdtr
+ * *hd, off_t *sbytes, int flags)
  * ---------------------------------------------------------------------- */
 
 #if defined(__linux__)
-    #include <sys/sendfile.h>
+#include <sys/sendfile.h>
 #elif defined(__FreeBSD__) || defined(__APPLE__)
-    #include <sys/socket.h>
-    #include <sys/types.h>
-    #include <sys/uio.h>
+#include <sys/socket.h>
+#include <sys/types.h>
+#include <sys/uio.h>
 #endif
 
 /* Windows socket extension APIs (TransmitFile) are provided via
@@ -875,7 +909,8 @@ static int64_t file_sendfile_fallback(int out_fd, int in_fd, int64_t* offset, si
     size_t sent_total = 0;
     while (sent_total < (size_t)rb) {
 #ifdef _WIN32
-        int w = (int)send((SOCKET)(intptr_t)out_fd, buf + sent_total, (unsigned)(rb - sent_total), 0);
+        int w =
+            (int)send((SOCKET)(intptr_t)out_fd, buf + sent_total, (unsigned)(rb - sent_total), 0);
 #else
         ssize_t w = write(out_fd, buf + sent_total, (size_t)rb - sent_total);
 #endif
@@ -910,7 +945,8 @@ int64_t file_sendfile(int out_fd, int in_fd, int64_t* offset, size_t count) {
     off_t len = (off_t)count;
     int r = sendfile(in_fd, out_fd, (off_t)*offset, &len, NULL, 0);
     if (r == -1) {
-        if (errno == ENOTSOCK || errno == ENOTSUP || errno == EINVAL || errno == ENOTCONN || errno == EOPNOTSUPP) {
+        if (errno == ENOTSOCK || errno == ENOTSUP || errno == EINVAL || errno == ENOTCONN ||
+            errno == EOPNOTSUPP) {
             return file_sendfile_fallback(out_fd, in_fd, offset, count);
         }
         if (errno != EAGAIN) return -1;
@@ -931,13 +967,14 @@ int64_t file_sendfile(int out_fd, int in_fd, int64_t* offset, size_t count) {
      * out_fd must be a SOCKET (cast by the caller from socket_fd()). */
     LARGE_INTEGER li;
     li.QuadPart = *offset;
-    if (SetFilePointer((HANDLE)(intptr_t)in_fd, li.LowPart, &li.HighPart, FILE_BEGIN) == INVALID_SET_FILE_POINTER &&
+    if (SetFilePointer((HANDLE)(intptr_t)in_fd, li.LowPart, &li.HighPart, FILE_BEGIN) ==
+            INVALID_SET_FILE_POINTER &&
         GetLastError() != NO_ERROR) {
         return -1;
     }
     if (count > 0xFFFFFFFEu) count = 0xFFFFFFFEu; /* TransmitFile documented max */
-    if (!TransmitFile((SOCKET)(intptr_t)out_fd, (HANDLE)(intptr_t)in_fd, (DWORD)count, 0, NULL, NULL,
-                      TF_USE_DEFAULT_WORKER)) {
+    if (!TransmitFile((SOCKET)(intptr_t)out_fd, (HANDLE)(intptr_t)in_fd, (DWORD)count, 0, NULL,
+                      NULL, TF_USE_DEFAULT_WORKER)) {
         int err = WSAGetLastError();
         if (err == WSAEWOULDBLOCK) {
             errno = EAGAIN;

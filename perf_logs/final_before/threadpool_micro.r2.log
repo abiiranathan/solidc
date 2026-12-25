@@ -1,0 +1,26 @@
+Threadpool Micro-Benchmarks (median of runs, lower is better)
+cpus=8
+
+== pingpong: submit 1 task + wait, ns/round-trip ==
+  workers=1 :      342 ns
+  workers=2 :      435 ns
+  workers=4 :      539 ns
+  workers=8 :     2226 ns
+
+== burst: wait()-tail after 65536 no-op tasks, ns ==
+  workers=1 :     812098 ns
+  workers=2 :    1106853 ns
+  workers=4 :    1113120 ns
+  workers=8 :    1500087 ns
+
+== mproducers: 4 producers x 262144 no-op tasks, ns/task ==
+  workers=2 :     44.8 ns
+  workers=4 :     39.1 ns
+  workers=8 :     29.3 ns
+
+== granular: fixed 40M units of work, wall ms by task size ==
+  task(units)    ~per-task      1T(ms)     2T(ms)     8T(ms)      speedup
+  1                    25.4ns      50.83      59.44      42.85        1.19x
+  16                  265.0ns     529.96     312.02     128.79        4.11x
+  128                2019.5ns     631.11     320.15     115.41        5.47x
+  1024              15425.0ns     602.53     307.95     100.85        5.97x

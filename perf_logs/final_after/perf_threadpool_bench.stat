@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/home/nabiizy/Code/C/solidc/build/benchmarks/threadpool_bench':
+
+    53,300,685,471      cycles:u                                                              
+    60,413,936,725      instructions:u                                                        
+     4,062,634,352      branches:u                                                            
+         5,803,360      branch-misses:u                                                       
+         5,619,654      cache-misses:u                                                        
+
+       7.672261238 seconds time elapsed
+
+      16.724152000 seconds user
+       0.154348000 seconds sys
+
+

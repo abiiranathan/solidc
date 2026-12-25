@@ -33,7 +33,7 @@
 #include "macros.h"
 
 #if defined(__SSE2__)
-    #include <emmintrin.h>
+#include <emmintrin.h>
 #endif
 
 #include <stdint.h>  // for SIZE_MAX
@@ -102,8 +102,8 @@ static inline unsigned utf8_seq_length(const unsigned char* u, size_t len) {
         if (len < 4 || (u[1] & 0xC0) != 0x80 || (u[2] & 0xC0) != 0x80 || (u[3] & 0xC0) != 0x80) {
             return 0;
         }
-        cp = (((uint32_t)b & 0x07U) << 18) | (((uint32_t)u[1] & 0x3F) << 12) | (((uint32_t)u[2] & 0x3F) << 6) |
-             (u[3] & 0x3F);
+        cp = (((uint32_t)b & 0x07U) << 18) | (((uint32_t)u[1] & 0x3F) << 12) |
+             (((uint32_t)u[2] & 0x3F) << 6) | (u[3] & 0x3F);
         if (cp < 0x10000 || cp > UNICODE_MAX_CODEPOINT) {
             return 0; /* overlong / out of range */
         }
@@ -292,7 +292,8 @@ uint32_t utf8_to_codepoint(const char* utf8) {
     } else if ((u[0] & 0xF8) == 0xF0) {
         /* 4-byte sequence. */
         if ((u[1] & 0xC0) == 0x80 && (u[2] & 0xC0) == 0x80 && (u[3] & 0xC0) == 0x80) {
-            codepoint = ((u[0] & 0x07U) << 18) | ((u[1] & 0x3FU) << 12) | ((u[2] & 0x3FU) << 6) | (u[3] & 0x3F);
+            codepoint = ((u[0] & 0x07U) << 18) | ((u[1] & 0x3FU) << 12) | ((u[2] & 0x3FU) << 6) |
+                        (u[3] & 0x3F);
             if (codepoint < 0x10000) {
                 return 0xFFFD;  // overlong encoding
             }
@@ -328,13 +329,23 @@ size_t utf8_count_codepoints(const char* s) {
         return 0;
     }
 
-    size_t count = 0;
-    for (size_t i = 0; s[i] != '\0'; i++) {
-        if (((unsigned char)s[i] & 0xC0) != 0x80) {
-            count++;
-        }
+    size_t len = strlen(s);
+    size_t continuations = 0;
+    size_t i = 0;
+#if defined(__SSE2__)
+    const __m128i mask = _mm_set1_epi8((char)0xC0);
+    const __m128i cont = _mm_set1_epi8((char)0x80);
+    while (i + 16 <= len) {
+        __m128i v = _mm_loadu_si128((const __m128i*)(s + i));
+        __m128i eq = _mm_cmpeq_epi8(_mm_and_si128(v, mask), cont);
+        continuations += (size_t)__builtin_popcount((unsigned)_mm_movemask_epi8(eq));
+        i += 16;
     }
-    return count;
+#endif
+    for (; i < len; i++) {
+        if (((unsigned char)s[i] & 0xC0) == 0x80) continuations++;
+    }
+    return len - continuations;
 }
 
 /**
@@ -373,14 +384,17 @@ size_t utf8_valid_byte_count(const char* s) {
                 i++;
             }
         } else if ((byte & 0xF0) == 0xE0 && s[i + 1] != '\0' && s[i + 2] != '\0') {
-            if (((unsigned char)s[i + 1] & 0xC0) == 0x80 && ((unsigned char)s[i + 2] & 0xC0) == 0x80) {
+            if (((unsigned char)s[i + 1] & 0xC0) == 0x80 &&
+                ((unsigned char)s[i + 2] & 0xC0) == 0x80) {
                 count += 3;
                 i += 3;
             } else {
                 i++;
             }
-        } else if ((byte & 0xF8) == 0xF0 && s[i + 1] != '\0' && s[i + 2] != '\0' && s[i + 3] != '\0') {
-            if (((unsigned char)s[i + 1] & 0xC0) == 0x80 && ((unsigned char)s[i + 2] & 0xC0) == 0x80 &&
+        } else if ((byte & 0xF8) == 0xF0 && s[i + 1] != '\0' && s[i + 2] != '\0' &&
+                   s[i + 3] != '\0') {
+            if (((unsigned char)s[i + 1] & 0xC0) == 0x80 &&
+                ((unsigned char)s[i + 2] & 0xC0) == 0x80 &&
                 ((unsigned char)s[i + 3] & 0xC0) == 0x80) {
                 count += 4;
                 i += 4;
@@ -465,47 +479,55 @@ bool is_valid_utf8(const char* utf8) {
     if (!utf8) {
         return false;
     }
-
-    for (size_t i = 0; utf8[i] != '\0';) {
+    size_t len = strlen(utf8);
+    size_t i = 0;
+#if defined(__SSE2__)
+    /* Fast path: if the entire string is ASCII, every byte is valid. */
+    while (i + 16 <= len) {
+        __m128i v = _mm_loadu_si128((const __m128i*)(utf8 + i));
+        uint32_t hi = (uint32_t)_mm_movemask_epi8(v);
+        if (hi != 0) {
+            i += (size_t)SOLIDC_CTZ(hi);
+            break;
+        }
+        i += 16;
+    }
+#endif
+    /* Scalar strict validation from the first non-ASCII byte. */
+    for (; i < len;) {
         unsigned char byte = (unsigned char)utf8[i];
         if ((byte & 0x80) == 0) {
             i++;
         } else if ((byte & 0xE0) == 0xC0) {
-            if (utf8[i + 1] == '\0' || ((unsigned char)utf8[i + 1] & 0xC0) != 0x80) {
-                return false;
-            }
-            uint32_t codepoint = ((uint32_t)(byte & 0x1F) << 6) | ((unsigned char)utf8[i + 1] & 0x3F);
-            if (codepoint < 0x80) {
-                return false;  // overlong encoding
-            }
+            if (i + 1 >= len || ((unsigned char)utf8[i + 1] & 0xC0) != 0x80) return false;
+            uint32_t codepoint =
+                ((uint32_t)(byte & 0x1F) << 6) | ((unsigned char)utf8[i + 1] & 0x3F);
+            if (codepoint < 0x80) return false;
             i += 2;
         } else if ((byte & 0xF0) == 0xE0) {
-            if (utf8[i + 1] == '\0' || utf8[i + 2] == '\0' || ((unsigned char)utf8[i + 1] & 0xC0) != 0x80 ||
+            if (i + 2 >= len || ((unsigned char)utf8[i + 1] & 0xC0) != 0x80 ||
                 ((unsigned char)utf8[i + 2] & 0xC0) != 0x80) {
                 return false;
             }
             uint32_t codepoint = ((uint32_t)(byte & 0x0F) << 12) |
                                  ((uint32_t)((unsigned char)utf8[i + 1] & 0x3F) << 6) |
                                  ((unsigned char)utf8[i + 2] & 0x3F);
-            if (codepoint < 0x800 || (codepoint >= 0xD800 && codepoint <= 0xDFFF)) {
-                return false;  // overlong encoding or surrogate half
-            }
+            if (codepoint < 0x800 || (codepoint >= 0xD800 && codepoint <= 0xDFFF)) return false;
             i += 3;
         } else if ((byte & 0xF8) == 0xF0) {
-            if (utf8[i + 1] == '\0' || utf8[i + 2] == '\0' || utf8[i + 3] == '\0' ||
-                ((unsigned char)utf8[i + 1] & 0xC0) != 0x80 || ((unsigned char)utf8[i + 2] & 0xC0) != 0x80 ||
+            if (i + 3 >= len || ((unsigned char)utf8[i + 1] & 0xC0) != 0x80 ||
+                ((unsigned char)utf8[i + 2] & 0xC0) != 0x80 ||
                 ((unsigned char)utf8[i + 3] & 0xC0) != 0x80) {
                 return false;
             }
-            uint32_t codepoint =
-                ((uint32_t)(byte & 0x07) << 18) | ((uint32_t)((unsigned char)utf8[i + 1] & 0x3F) << 12) |
-                ((uint32_t)((unsigned char)utf8[i + 2] & 0x3F) << 6) | ((unsigned char)utf8[i + 3] & 0x3F);
-            if (codepoint < 0x10000 || codepoint > UNICODE_MAX_CODEPOINT) {
-                return false;  // overlong encoding or out of range
-            }
+            uint32_t codepoint = ((uint32_t)(byte & 0x07) << 18) |
+                                 ((uint32_t)((unsigned char)utf8[i + 1] & 0x3F) << 12) |
+                                 ((uint32_t)((unsigned char)utf8[i + 2] & 0x3F) << 6) |
+                                 ((unsigned char)utf8[i + 3] & 0x3F);
+            if (codepoint < 0x10000 || codepoint > UNICODE_MAX_CODEPOINT) return false;
             i += 4;
         } else {
-            return false;  // lone continuation byte or invalid leading byte
+            return false;
         }
     }
     return true;
@@ -1262,7 +1284,8 @@ bool utf8_replace(utf8_string** s_ptr, const char* old_str, const char* new_str)
         s = *s_ptr;  // utf8_string_grow() may have relocated the block
     }
 
-    memmove(&s->data[offset + new_byte_len], &s->data[offset + old_byte_len], s->length - offset - old_byte_len + 1);
+    memmove(&s->data[offset + new_byte_len], &s->data[offset + old_byte_len],
+            s->length - offset - old_byte_len + 1);
     memcpy(&s->data[offset], new_str, new_byte_len);
     s->length = s->length - old_byte_len + new_byte_len;
     s->count = s->count - old_count + new_count;

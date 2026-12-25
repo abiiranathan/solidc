@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/csv_micro':
+
+     5,959,916,685      cycles:u                                                              
+    17,823,971,318      instructions:u                                                        
+     4,463,164,721      branches:u                                                            
+         8,619,868      branch-misses:u                                                       
+         1,661,568      cache-misses:u                                                        
+
+       2.217836384 seconds time elapsed
+
+       1.878678000 seconds user
+       0.313602000 seconds sys
+
+

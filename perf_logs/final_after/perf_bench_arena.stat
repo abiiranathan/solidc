@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/home/nabiizy/Code/C/solidc/build/benchmarks/bench_arena':
+
+    14,478,671,473      cycles:u                                                              
+    26,145,436,967      instructions:u                                                        
+     6,257,238,206      branches:u                                                            
+        50,173,435      branch-misses:u                                                       
+       219,633,304      cache-misses:u                                                        
+
+       6.264948074 seconds time elapsed
+
+       4.089109000 seconds user
+       2.092125000 seconds sys
+
+

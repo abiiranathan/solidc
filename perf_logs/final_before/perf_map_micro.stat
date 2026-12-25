@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/map_micro':
+
+       835,176,162      cycles:u                                                              
+     1,532,768,816      instructions:u                                                        
+       297,210,681      branches:u                                                            
+         1,678,680      branch-misses:u                                                       
+        12,482,016      cache-misses:u                                                        
+
+       0.348310926 seconds time elapsed
+
+       0.235127000 seconds user
+       0.109493000 seconds sys
+
+

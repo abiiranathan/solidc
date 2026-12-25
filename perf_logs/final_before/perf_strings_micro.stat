@@ -1,0 +1,15 @@
+
+ Performance counter stats for '/tmp/solidc-baseline/build/benchmarks/strings_micro':
+
+   139,850,290,249      cycles:u                                                              
+   421,229,359,237      instructions:u                                                        
+    38,612,675,720      branches:u                                                            
+        52,762,902      branch-misses:u                                                       
+         6,196,102      cache-misses:u                                                        
+
+      41.733619582 seconds time elapsed
+
+      41.065745000 seconds user
+       0.143545000 seconds sys
+
+

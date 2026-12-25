@@ -1,0 +1,12 @@
+Robin Hood (map.c) vs Swiss table — N=1000000
+
+scenario             robin-hood        swiss    ratio
+int set                  44.2ns      147.9ns    0.30x 
+int get hit              10.6ns      156.4ns    0.07x 
+int get miss              9.0ns       70.4ns    0.13x 
+int remove 1/2           14.4ns      190.7ns    0.08x 
+int rnd set             144.7ns      236.2ns    0.61x 
+int rnd get hit          85.8ns      215.4ns    0.40x 
+mixed 50/25/25           55.8ns      157.8ns    0.35x 
+str set 100k            171.3ns       85.6ns    2.00x (swiss wins)
+str get 100k             79.1ns       97.1ns    0.81x 

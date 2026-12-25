@@ -80,13 +80,38 @@ static inline uint64_t hashset_default_hash(const void* key, size_t key_size) {
     return hash;
 }
 
-static inline bool hashset_default_equals(const void* a, const void* b, size_t ks) { return memcmp(a, b, ks) == 0; }
+static inline bool hashset_default_equals(const void* a, const void* b, size_t ks) {
+    return memcmp(a, b, ks) == 0;
+}
+
+/** Inline hash dispatch for the built-in FNV-1a default. */
+static inline uint64_t hashset_hash(const hashset_t* set, const void* key) {
+    if (set->hash_fn == hashset_default_hash) return hashset_default_hash(key, set->key_size);
+    return set->hash_fn(key, set->key_size);
+}
+
+/** Inline equality dispatch for the built-in memcmp default. */
+static inline bool hashset_key_equal(const hashset_t* set, const void* a, const void* b) {
+    if (set->equals_fn == hashset_default_equals) {
+        switch (set->key_size) {
+            case 4:
+                return memcmp(a, b, 4) == 0;
+            case 8:
+                return memcmp(a, b, 8) == 0;
+            default:
+                return memcmp(a, b, set->key_size) == 0;
+        }
+    }
+    return set->equals_fn(a, b, set->key_size);
+}
 
 /** Return slot index for probe step i starting from base. */
 static inline size_t _hs_slot(size_t base, size_t i, size_t mask) { return (base + i) & mask; }
 
 /** Pointer to key stored in slot idx. */
-static inline void* _hs_key(const hashset_t* s, size_t idx) { return (void*)(s->keys + idx * s->key_size); }
+static inline void* _hs_key(const hashset_t* s, size_t idx) {
+    return (void*)(s->keys + idx * s->key_size);
+}
 
 /**
  * @brief Creates an empty hash set.
@@ -155,7 +180,7 @@ static inline void hashset_destroy(hashset_t* set) {
 static inline bool hashset_contains(const hashset_t* set, const void* key) {
     if (!set || !key) return false;
 
-    const uint64_t hash = set->hash_fn(key, set->key_size);
+    const uint64_t hash = hashset_hash(set, key);
     const size_t mask = set->capacity - 1;
     const uint8_t fp = _HS_FINGERPRINT(hash);
     size_t idx = (size_t)(hash & mask);
@@ -167,7 +192,8 @@ static inline bool hashset_contains(const hashset_t* set, const void* key) {
 
         /* Skip DELETED slots — back-shift avoids them but rehash edge cases
          * can leave one; probing must continue past them. */
-        if (m != _HS_DELETED && m == fp && set->equals_fn(_hs_key(set, idx), key, set->key_size)) return true;
+        if (m != _HS_DELETED && m == fp && hashset_key_equal(set, _hs_key(set, idx), key))
+            return true;
 
         idx = _hs_slot(idx, 1, mask);
     }
@@ -193,7 +219,7 @@ static inline bool _hs_rehash(hashset_t* set, size_t new_cap) {
         if (set->meta[i] < 0x02u) continue; /* EMPTY or DELETED */
 
         const void* k = _hs_key(set, i);
-        const uint64_t h = set->hash_fn(k, set->key_size);
+        const uint64_t h = hashset_hash(set, k);
         const uint8_t fp = _HS_FINGERPRINT(h);
         size_t idx = (size_t)(h & mask);
 
@@ -228,11 +254,11 @@ static inline bool hashset_add(hashset_t* set, const void* key) {
     if (!set || !key) return false;
 
     /* Grow before inserting if load would exceed 75 %. */
-    if ((double)(set->size + 1) / (double)set->capacity > HASHSET_LOAD_FACTOR) {
+    if (set->size + 1 > set->capacity - (set->capacity >> 2)) {
         if (!_hs_rehash(set, set->capacity * 2)) return false;
     }
 
-    const uint64_t hash = set->hash_fn(key, set->key_size);
+    const uint64_t hash = hashset_hash(set, key);
     const size_t mask = set->capacity - 1;
     const uint8_t fp = _HS_FINGERPRINT(hash);
     size_t idx = (size_t)(hash & mask);
@@ -252,7 +278,7 @@ static inline bool hashset_add(hashset_t* set, const void* key) {
 
         if (m == _HS_DELETED) {
             if (first_del == SIZE_MAX) first_del = idx;
-        } else if (m == fp && set->equals_fn(_hs_key(set, idx), key, set->key_size)) {
+        } else if (m == fp && hashset_key_equal(set, _hs_key(set, idx), key)) {
             return true; /* already present */
         }
 
@@ -287,7 +313,7 @@ static inline bool hashset_add(hashset_t* set, const void* key) {
 static inline bool hashset_remove(hashset_t* set, const void* key) {
     if (!set || !key) return false;
 
-    const uint64_t hash = set->hash_fn(key, set->key_size);
+    const uint64_t hash = hashset_hash(set, key);
     const size_t mask = set->capacity - 1;
     const uint8_t fp = _HS_FINGERPRINT(hash);
     size_t idx = (size_t)(hash & mask);
@@ -297,7 +323,7 @@ static inline bool hashset_remove(hashset_t* set, const void* key) {
     for (size_t i = 0; i < set->capacity; i++) {
         const uint8_t m = set->meta[idx];
         if (m == _HS_EMPTY) return false; /* cluster ends */
-        if (m != _HS_DELETED && m == fp && set->equals_fn(_hs_key(set, idx), key, set->key_size)) {
+        if (m != _HS_DELETED && m == fp && hashset_key_equal(set, _hs_key(set, idx), key)) {
             pos = idx;
             break;
         }
@@ -337,7 +363,7 @@ static inline bool hashset_remove(hashset_t* set, const void* key) {
     for (size_t i = 0; i < set->capacity - 1; i++, scan = (scan + 1) & mask) {
         if (set->meta[scan] < 0x02u) break; /* EMPTY or DELETED: cluster ends */
 
-        uint64_t sh = set->hash_fn(_hs_key(set, scan), set->key_size);
+        uint64_t sh = hashset_hash(set, _hs_key(set, scan));
         size_t s_nat = (size_t)(sh & mask);
         size_t d_scan = (scan - s_nat) & mask;
         size_t d_hole = (hole - s_nat) & mask;
@@ -424,7 +450,8 @@ static inline hashset_t* hashset_intersection(const hashset_t* A, const hashset_
     hashset_t* r = hashset_create(A->key_size, small->size, A->hash_fn, A->equals_fn);
     if (!r) return NULL;
     for (size_t i = 0; i < small->capacity; i++)
-        if (small->meta[i] >= 0x02u && hashset_contains(large, _hs_key(small, i))) hashset_add(r, _hs_key(small, i));
+        if (small->meta[i] >= 0x02u && hashset_contains(large, _hs_key(small, i)))
+            hashset_add(r, _hs_key(small, i));
     return r;
 }
 
@@ -439,7 +466,8 @@ static inline hashset_t* hashset_difference(const hashset_t* A, const hashset_t*
     hashset_t* r = hashset_create(A->key_size, A->size, A->hash_fn, A->equals_fn);
     if (!r) return NULL;
     for (size_t i = 0; i < A->capacity; i++)
-        if (A->meta[i] >= 0x02u && !hashset_contains(B, _hs_key(A, i))) hashset_add(r, _hs_key(A, i));
+        if (A->meta[i] >= 0x02u && !hashset_contains(B, _hs_key(A, i)))
+            hashset_add(r, _hs_key(A, i));
     return r;
 }
 
@@ -454,9 +482,11 @@ static inline hashset_t* hashset_symmetric_difference(const hashset_t* A, const 
     hashset_t* r = hashset_create(A->key_size, A->size + B->size, A->hash_fn, A->equals_fn);
     if (!r) return NULL;
     for (size_t i = 0; i < A->capacity; i++)
-        if (A->meta[i] >= 0x02u && !hashset_contains(B, _hs_key(A, i))) hashset_add(r, _hs_key(A, i));
+        if (A->meta[i] >= 0x02u && !hashset_contains(B, _hs_key(A, i)))
+            hashset_add(r, _hs_key(A, i));
     for (size_t i = 0; i < B->capacity; i++)
-        if (B->meta[i] >= 0x02u && !hashset_contains(A, _hs_key(B, i))) hashset_add(r, _hs_key(B, i));
+        if (B->meta[i] >= 0x02u && !hashset_contains(A, _hs_key(B, i)))
+            hashset_add(r, _hs_key(B, i));
     return r;
 }
 

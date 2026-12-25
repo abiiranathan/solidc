@@ -205,10 +205,11 @@ typedef struct Arena {
     char* curr;                /**< Next byte to dispense (bump pointer).                   */
     char* end;                 /**< One past the last byte of the current block.            */
     char* head_base;           /**< Cached base of the head block for clean-path checks.   */
+    char* head_end;            /**< Cached end of the head block (reset without head deref). */
     ArenaBlock* current_block; /**< Block currently being allocated from.                   */
     ArenaBlock* head;          /**< Head of the block chain (always the first block).       */
-    size_t page_size;          /**< OS page size used to round block sizes (usually 4096).  */
     size_t total_committed;    /**< Total bytes across all committed blocks.              */
+    size_t page_size;          /**< OS page size used to round block sizes (usually 4096).  */
     bool heap_allocated;       /**< True when this struct was allocated by arena_create(). */
     bool* tls_in_use_origin;   /* == &static_buffer_in_use on creating thread */
     ArenaBlock first_block;    /**< Embedded descriptor for the initial backing buffer.     */
@@ -267,7 +268,7 @@ static ARENA_INLINE void arena_reset(Arena* a) {
 
     a->current_block = a->head;
     a->curr = a->head_base;
-    a->end = a->head->end;
+    a->end = a->head_end;
 }
 
 /**

@@ -6,31 +6,34 @@
 #include <string.h>  // for strcmp, strlen
 
 /** Test framework macros for better assertion handling. */
-#define CSV_ASSERT(condition, message, ...)                                                                   \
-    do {                                                                                                      \
-        if (!(condition)) {                                                                                   \
-            fprintf(stderr, "ASSERTION FAILED at %s:%d in %s(): " message "\n", __FILE__, __LINE__, __func__, \
-                    ##__VA_ARGS__);                                                                           \
-            abort();                                                                                          \
-        }                                                                                                     \
+#define CSV_ASSERT(condition, message, ...)                                               \
+    do {                                                                                  \
+        if (!(condition)) {                                                               \
+            fprintf(stderr, "ASSERTION FAILED at %s:%d in %s(): " message "\n", __FILE__, \
+                    __LINE__, __func__, ##__VA_ARGS__);                                   \
+            abort();                                                                      \
+        }                                                                                 \
     } while (0)
 
-#define CSV_ASSERT_EQ(expected, actual, message, ...)                                                            \
-    do {                                                                                                         \
-        if ((expected) != (actual)) {                                                                            \
-            fprintf(stderr, "ASSERTION FAILED at %s:%d in %s(): Expected %ld, got %ld. " message "\n", __FILE__, \
-                    __LINE__, __func__, (long)(expected), (long)(actual), ##__VA_ARGS__);                        \
-            abort();                                                                                             \
-        }                                                                                                        \
+#define CSV_ASSERT_EQ(expected, actual, message, ...)                                              \
+    do {                                                                                           \
+        if ((expected) != (actual)) {                                                              \
+            fprintf(                                                                               \
+                stderr, "ASSERTION FAILED at %s:%d in %s(): Expected %ld, got %ld. " message "\n", \
+                __FILE__, __LINE__, __func__, (long)(expected), (long)(actual), ##__VA_ARGS__);    \
+            abort();                                                                               \
+        }                                                                                          \
     } while (0)
 
-#define CSV_ASSERT_STR_EQ(expected, actual, message, ...)                                                              \
-    do {                                                                                                               \
-        if (strcmp((expected), (actual)) != 0) {                                                                       \
-            fprintf(stderr, "ASSERTION FAILED at %s:%d in %s(): Expected \"%s\", got \"%s\". " message "\n", __FILE__, \
-                    __LINE__, __func__, (expected), (actual), ##__VA_ARGS__);                                          \
-            abort();                                                                                                   \
-        }                                                                                                              \
+#define CSV_ASSERT_STR_EQ(expected, actual, message, ...)                                      \
+    do {                                                                                       \
+        if (strcmp((expected), (actual)) != 0) {                                               \
+            fprintf(stderr,                                                                    \
+                    "ASSERTION FAILED at %s:%d in %s(): Expected \"%s\", got \"%s\". " message \
+                    "\n",                                                                      \
+                    __FILE__, __LINE__, __func__, (expected), (actual), ##__VA_ARGS__);        \
+            abort();                                                                           \
+        }                                                                                      \
     } while (0)
 
 #define CSV_ASSERT_NOT_NULL(ptr, message, ...) CSV_ASSERT((ptr) != NULL, message, ##__VA_ARGS__)
@@ -70,10 +73,12 @@ static bool compare_csv_rows(const Row* expected, const Row* actual, size_t row_
     CSV_ASSERT_EQ(expected->count, actual->count, "Field count mismatch in row %zu", row_index);
 
     for (size_t i = 0; i < expected->count; i++) {
-        CSV_ASSERT_NOT_NULL(expected->fields[i], "Expected field %zu in row %zu is null", i, row_index);
+        CSV_ASSERT_NOT_NULL(expected->fields[i], "Expected field %zu in row %zu is null", i,
+                            row_index);
         CSV_ASSERT_NOT_NULL(actual->fields[i], "Actual field %zu in row %zu is null", i, row_index);
 
-        CSV_ASSERT_STR_EQ(expected->fields[i], actual->fields[i], "Field %zu mismatch in row %zu", i, row_index);
+        CSV_ASSERT_STR_EQ(expected->fields[i], actual->fields[i], "Field %zu mismatch in row %zu",
+                          i, row_index);
     }
 
     return true;
@@ -137,8 +142,9 @@ static void run_csv_reader_test(const char* test_name, const char* csv_data, Row
 
         // Verify row count
         size_t actual_row_count = csv_reader_numrows(reader);
-        CSV_ASSERT_EQ(num_expected_rows, actual_row_count, "Row count mismatch: expected %zu, got %zu",
-                      num_expected_rows, actual_row_count);
+        CSV_ASSERT_EQ(num_expected_rows, actual_row_count,
+                      "Row count mismatch: expected %zu, got %zu", num_expected_rows,
+                      actual_row_count);
 
         // Compare each row
         for (size_t i = 0; i < num_expected_rows; i++) {
@@ -176,7 +182,8 @@ static void test_csv_writer(void) {
     csvwriter_setconfig(writer, (CsvWriterConfig){.quote_all = true});
     csv_reader_setconfig(NULL, (CsvReaderConfig){0});
     CsvReaderConfig empty_cfg = csv_reader_getconfig(NULL);
-    CSV_ASSERT(empty_cfg.delim == '\0' && empty_cfg.quote == '\0', "NULL reader config should be zeroed");
+    CSV_ASSERT(empty_cfg.delim == '\0' && empty_cfg.quote == '\0',
+               "NULL reader config should be zeroed");
 
     // Write header and data rows
     const char* header_fields[] = {"name", "age"};
@@ -269,6 +276,16 @@ static void test_csv_edge_cases(void) {
         {.fields = (char*[]){"", "30", ""}, .count = 3},
     };
     run_csv_reader_test("Empty fields", empty_fields_csv, empty_fields_expected, 3, false, true);
+
+    // Whitespace-only lines using vertical tab / form feed: line counting and
+    // parsing must agree so no uninitialized rows are returned.
+    const char* blank_ws_csv = "a,b\n\v\f\n1,2\n";
+    Row blank_ws_expected[] = {
+        {.fields = (char*[]){"a", "b"}, .count = 2},
+        {.fields = (char*[]){"1", "2"}, .count = 2},
+    };
+    run_csv_reader_test("Vertical-tab/form-feed blank line", blank_ws_csv, blank_ws_expected, 2,
+                        false, false);
 }
 
 /**
@@ -322,8 +339,8 @@ static void test_csv_whitespace_trimming(void) {
         {.fields = (char*[]){"Bob", "Manager"}, .count = 2},
     };
 
-    run_csv_reader_test("Whitespace in quoted fields preserved", quoted_whitespace_csv, quoted_whitespace_expected, 3,
-                        false, true);
+    run_csv_reader_test("Whitespace in quoted fields preserved", quoted_whitespace_csv,
+                        quoted_whitespace_expected, 3, false, true);
 }
 
 int main(void) {

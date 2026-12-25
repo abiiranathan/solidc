@@ -5,9 +5,9 @@
 #include "../include/swiss_map.h"
 
 #if defined(__SSE2__)
-    #include <emmintrin.h>
+#include <emmintrin.h>
 #elif defined(__ARM_NEON) || defined(__ARM_NEON__)
-    #include <arm_neon.h>
+#include <arm_neon.h>
 #endif
 
 #include <stdbool.h>
@@ -19,10 +19,10 @@
 #include "macros.h"
 
 #ifdef _MSC_VER
-    #include <BaseTsd.h>
-    #ifndef ssize_t
+#include <BaseTsd.h>
+#ifndef ssize_t
 typedef SSIZE_T ssize_t;
-    #endif
+#endif
 #endif
 
 #define XXH_INLINE_ALL
@@ -45,12 +45,15 @@ typedef SSIZE_T ssize_t;
 typedef struct {
     void* key;
     void* value;
-    size_t len;
 } SwissSlot;
 
 struct swiss_map {
     unsigned char* ctrl; /* Base of single-allocation block (ctrl metadata) */
     SwissSlot* slots;    /* Aligned pointer to slots array inside block     */
+    size_t* lens;        /* Parallel key-length array (cold on lookup path) */
+    size_t uniform_len;  /* Shared key length while !mixed_lens             */
+    bool mixed_lens;     /* True once entries with differing lengths exist  */
+    bool has_len;        /* True after first insertion                      */
     size_t size;         /* Live entries                                    */
     size_t tombs;        /* Tombstones                                      */
     size_t capacity;     /* Power of 2 (>= 16)                              */
@@ -68,10 +71,12 @@ struct swiss_map {
 /* ------------------------------------------------------------------ */
 
 #if defined(__SSE2__)
-    #define SW_HAVE_SSE2 1
+#define SW_HAVE_SSE2 1
 typedef __m128i sw_group_t;
 
-static inline sw_group_t sw_group_load(const unsigned char* p) { return _mm_loadu_si128((const __m128i*)p); }
+static inline sw_group_t sw_group_load(const unsigned char* p) {
+    return _mm_loadu_si128((const __m128i*)p);
+}
 static inline uint32_t sw_group_match(sw_group_t g, unsigned char needle) {
     return (uint32_t)_mm_movemask_epi8(_mm_cmpeq_epi8(g, _mm_set1_epi8((char)needle)));
 }
@@ -83,7 +88,7 @@ static inline uint32_t sw_group_match_deleted(sw_group_t g) {
 }
 
 #elif defined(__ARM_NEON) || defined(__ARM_NEON__)
-    #define SW_HAVE_NEON 1
+#define SW_HAVE_NEON 1
 typedef uint8x16_t sw_group_t;
 
 static inline sw_group_t sw_group_load(const unsigned char* p) { return vld1q_u8(p); }
@@ -92,16 +97,16 @@ static inline uint32_t sw_neon_movemask(uint8x16_t eq) {
     static const uint8_t mask_bits[16]
         __attribute__((aligned(16))) = {1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128};
     uint8x16_t masked = vandq_u8(eq, vld1q_u8(mask_bits));
-    #if defined(__aarch64__) || defined(_M_ARM64)
+#if defined(__aarch64__) || defined(_M_ARM64)
     uint8_t low_sum = vaddv_u8(vget_low_u8(masked));
     uint8_t high_sum = vaddv_u8(vget_high_u8(masked));
     return (uint32_t)low_sum | ((uint32_t)high_sum << 8);
-    #else
+#else
     uint8x8_t p1 = vpadd_u8(vget_low_u8(masked), vget_high_u8(masked));
     uint8x8_t p2 = vpadd_u8(p1, p1);
     uint8x8_t p3 = vpadd_u8(p2, p2);
     return (uint32_t)vget_lane_u8(p3, 0) | ((uint32_t)vget_lane_u8(p3, 1) << 8);
-    #endif
+#endif
 }
 
 static inline uint32_t sw_group_match(sw_group_t g, unsigned char needle) {
@@ -132,7 +137,9 @@ static inline uint32_t sw_group_match(sw_group_t g, unsigned char needle) {
     return m;
 }
 static inline uint32_t sw_group_match_empty(sw_group_t g) { return sw_group_match(g, SW_EMPTY); }
-static inline uint32_t sw_group_match_deleted(sw_group_t g) { return sw_group_match(g, SW_DELETED); }
+static inline uint32_t sw_group_match_deleted(sw_group_t g) {
+    return sw_group_match(g, SW_DELETED);
+}
 #endif
 
 /* ------------------------------------------------------------------ */
@@ -149,8 +156,9 @@ static inline size_t sw_cap_round(size_t n) {
     return c;
 }
 
-static inline bool sw_key_eq(KeyCmpFunction cmp, const void* k1, const void* k2) {
-    return (k1 == k2) || cmp((void*)k1, (void*)k2);
+static inline bool sw_key_eq(SwissMap* m, const void* k1, const void* k2) {
+    if (k1 == k2) return true;
+    return m->key_compare((void*)k1, (void*)k2);
 }
 
 static inline size_t swiss_default_hash(const void* key, size_t len) {
@@ -178,7 +186,9 @@ static inline size_t swiss_hash_of(SwissMap* m, const void* key, size_t key_len)
     return swiss_finalize(swiss_default_hash(key, key_len));
 }
 
-static inline void swiss_ctrl_init(SwissMap* m) { memset(m->ctrl, SW_EMPTY, m->capacity + SW_GROUP); }
+static inline void swiss_ctrl_init(SwissMap* m) {
+    memset(m->ctrl, SW_EMPTY, m->capacity + SW_GROUP);
+}
 
 static inline void swiss_set_ctrl(SwissMap* m, size_t i, unsigned char h2) {
     m->ctrl[i] = h2;
@@ -189,16 +199,20 @@ static inline void swiss_set_ctrl(SwissMap* m, size_t i, unsigned char h2) {
 /* Memory Allocation (Contiguous Single-Block)                        */
 /* ------------------------------------------------------------------ */
 
-static bool swiss_alloc_table(size_t cap, unsigned char** ctrl_out, SwissSlot** slots_out) {
+static bool swiss_alloc_table(size_t cap, unsigned char** ctrl_out, SwissSlot** slots_out,
+                              size_t** lens_out) {
     size_t ctrl_bytes = cap + SW_GROUP + SW_GROUP;
     size_t slots_offset = (ctrl_bytes + 15) & ~15U; /* 16-byte align slots */
-    size_t total_alloc = slots_offset + cap * sizeof(SwissSlot);
+    size_t slots_bytes = cap * sizeof(SwissSlot);
+    size_t lens_offset = (slots_offset + slots_bytes + 15) & ~15U;
+    size_t total_alloc = lens_offset + cap * sizeof(size_t);
 
     unsigned char* block = (unsigned char*)calloc(1, total_alloc);
     if (!block) return false;
 
     *ctrl_out = block;
     *slots_out = (SwissSlot*)(block + slots_offset);
+    *lens_out = (size_t*)(block + lens_offset);
     return true;
 }
 
@@ -215,7 +229,7 @@ SwissMap* swiss_create(const SwissConfig* config) {
         return NULL;
     }
 
-    if (!swiss_alloc_table(cap, &m->ctrl, &m->slots)) {
+    if (!swiss_alloc_table(cap, &m->ctrl, &m->slots, &m->lens)) {
         free(m);
         return NULL;
     }
@@ -226,8 +240,9 @@ SwissMap* swiss_create(const SwissConfig* config) {
      * max_load_factor is honored.  (Defaulting to 0.75 made every table
      * one power-of-two larger than necessary -- measured 2x slowdown on
      * insert-heavy workloads from the extra resize + footprint.) */
-    m->max_load_factor =
-        (config->max_load_factor > 0.1f && config->max_load_factor <= 0.875f) ? config->max_load_factor : 0.875f;
+    m->max_load_factor = (config->max_load_factor > 0.1f && config->max_load_factor <= 0.875f)
+                             ? config->max_load_factor
+                             : 0.875f;
     m->key_compare = config->key_compare;
     m->key_free = config->key_free;
     m->value_free = config->value_free;
@@ -265,16 +280,23 @@ size_t swiss_capacity(SwissMap* m) { return m ? m->capacity : 0; }
 static bool swiss_resize(SwissMap* m, size_t new_cap) {
     unsigned char* old_block = m->ctrl;
     SwissSlot* old_slots = m->slots;
+    size_t* old_lens = m->lens;
     size_t old_cap = m->capacity;
+    bool old_mixed = m->mixed_lens;
+    size_t old_uniform = m->uniform_len;
 
     unsigned char* new_ctrl;
     SwissSlot* new_slots;
-    if (!swiss_alloc_table(new_cap, &new_ctrl, &new_slots)) {
+    size_t* new_lens;
+    if (!swiss_alloc_table(new_cap, &new_ctrl, &new_slots, &new_lens)) {
         return false;
     }
 
     m->ctrl = new_ctrl;
     m->slots = new_slots;
+    m->lens = new_lens;
+    m->mixed_lens = old_mixed;
+    m->uniform_len = old_uniform;
     m->capacity = new_cap;
     swiss_ctrl_init(m);
     m->size = 0;
@@ -290,7 +312,8 @@ static bool swiss_resize(SwissMap* m, size_t new_cap) {
         if (!sw_is_full(old_block[i])) continue;
 
         SwissSlot* old_s = &old_slots[i];
-        size_t h = swiss_hash_of(m, old_s->key, old_s->len);
+        size_t key_len = old_mixed ? old_lens[i] : old_uniform;
+        size_t h = swiss_hash_of(m, old_s->key, key_len);
         size_t pos = sw_h1(h, mask);
         unsigned char h2 = sw_h2(h);
         size_t stride = 0;
@@ -307,6 +330,7 @@ static bool swiss_resize(SwissMap* m, size_t new_cap) {
                 size_t slot = (pos + (size_t)j) & mask;
                 swiss_set_ctrl(m, slot, h2);
                 m->slots[slot] = *old_s;
+                if (old_mixed) m->lens[slot] = key_len;
                 m->size++;
                 break;
             }
@@ -370,7 +394,7 @@ bool swiss_set(SwissMap* m, void* key, size_t key_len, void* value) {
             matches &= matches - 1;
             size_t slot = (pos + (size_t)j) & mask;
             SwissSlot* s = &m->slots[slot];
-            if (sw_key_eq(m->key_compare, s->key, key)) {
+            if (sw_key_eq(m, s->key, key)) {
                 if (m->value_free) m->value_free(s->value);
                 s->value = value;
                 return true;
@@ -414,11 +438,22 @@ bool swiss_set(SwissMap* m, void* key, size_t key_len, void* value) {
         m->growth_left--;
     }
 
+    if (!m->has_len) {
+        m->has_len = true;
+        m->uniform_len = key_len;
+    } else if (!m->mixed_lens && m->uniform_len != key_len) {
+        /* First differing key length: materialize lengths for existing slots. */
+        for (size_t i = 0; i < m->capacity; i++) {
+            if (sw_is_full(m->ctrl[i])) m->lens[i] = m->uniform_len;
+        }
+        m->mixed_lens = true;
+    }
+
     swiss_set_ctrl(m, slot, h2);
     SwissSlot* s = &m->slots[slot];
     s->key = key;
     s->value = value;
-    s->len = key_len;
+    if (m->mixed_lens) m->lens[slot] = key_len;
     m->size++;
     return true;
 }
@@ -450,7 +485,7 @@ void* swiss_get(SwissMap* m, void* key, size_t key_len) {
             matches &= matches - 1;
             size_t slot = (pos + (size_t)j) & mask;
             SwissSlot* s = &m->slots[slot];
-            if (sw_key_eq(m->key_compare, s->key, key)) {
+            if (sw_key_eq(m, s->key, key)) {
                 return s->value;
             }
         }
@@ -494,12 +529,12 @@ bool swiss_remove(SwissMap* m, void* key, size_t key_len) {
             matches &= matches - 1;
             size_t slot = (pos + (size_t)j) & mask;
             SwissSlot* s = &m->slots[slot];
-            if (sw_key_eq(m->key_compare, s->key, key)) {
+            if (sw_key_eq(m, s->key, key)) {
                 if (m->key_free) m->key_free(s->key);
                 if (m->value_free) m->value_free(s->value);
                 s->key = NULL;
                 s->value = NULL;
-                s->len = 0;
+                if (m->mixed_lens) m->lens[slot] = 0;
                 swiss_set_ctrl(m, slot, SW_DELETED);
                 m->size--;
                 m->tombs++;
