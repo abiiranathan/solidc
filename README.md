@@ -155,7 +155,7 @@ int main(void) {
 }
 ```
 
-See `examples/graphics.c`, `examples/ml_prototype.c`, `examples/iris_classifier.c`, and `examples/sw_renderer.c` for larger programs.
+See `examples/graphics.c`, `examples/ml_prototype.c`, `examples/iris_classifier.c`, `examples/sw_renderer.c`, and `examples/neural_shapes.c` (ray-traced synthetic 3D dataset + pure-C CNN with conv2d, max-pool and Adam) for larger programs.
 
 ### 5. Arena-backed records in a Swiss-map
 
@@ -397,7 +397,7 @@ Elements are copied by value, so the heap never allocates per element;
 | `socket.h`, `epoll.h`                         | TCP sockets, epoll wrapper                    |
 | `stdstreams.h`                                | `FILE*` / stream helpers                      |
 | `unicode.h`                                   | UTF-8 helpers                                 |
-| `vec.h`, `matrix.h`, `linear_alg.h`, `simd.h` | SIMD vectors/matrices, FMat, SVD, PCA, ML ops |
+| `vec.h`, `matrix.h`, `linear_alg.h`, `simd.h` | SIMD vectors/matrices, quaternions, 2D/3D transforms, rays & intersections, FMat, LU/QR/Cholesky/eigen/SVD/PCA, conv2d/max-pool, ML ops & Adam |
 | `sort.h`                                      | Introsort + radix specializations             |
 | `regex.h`                                     | PCRE2 wrapper                                 |
 | `xtime.h`                                     | Calendar / monotonic time                     |

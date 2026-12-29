@@ -20,8 +20,8 @@
  * @date 2025
  */
 
-#ifndef __VEC_SIMD_H__
-#define __VEC_SIMD_H__
+#ifndef SOLIDC_VEC_H
+#define SOLIDC_VEC_H
 
 #include <stdio.h>
 #ifdef __cplusplus
@@ -34,6 +34,18 @@ extern "C" {
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
+
+/* ==================================================
+   Math Constants
+   ================================================== */
+
+#ifndef SOLIDC_PI
+#define SOLIDC_PI      3.14159265358979323846f /**< Pi as a float. */
+#define SOLIDC_TAU     6.28318530717958647692f /**< 2 * Pi as a float. */
+#define SOLIDC_HALF_PI 1.57079632679489661923f /**< Pi / 2 as a float. */
+#define SOLIDC_DEG2RAD 0.01745329251994329577f /**< Degrees to radians factor. */
+#define SOLIDC_RAD2DEG 57.2957795130823208768f /**< Radians to degrees factor. */
+#endif
 
 /* ==================================================
    Storage Types (Unaligned, Standard C Layout)
@@ -257,7 +269,9 @@ static inline Vec2 vec2_store(SimdVec2 v) {
  *
  * @note SIMD operation - processes both components simultaneously
  */
-static inline SimdVec2 vec2_add(SimdVec2 a, SimdVec2 b) { return (SimdVec2){.v = simd_add(a.v, b.v)}; }
+static inline SimdVec2 vec2_add(SimdVec2 a, SimdVec2 b) {
+    return (SimdVec2){.v = simd_add(a.v, b.v)};
+}
 
 /**
  * @brief Subtract two 2D vectors.
@@ -268,7 +282,9 @@ static inline SimdVec2 vec2_add(SimdVec2 a, SimdVec2 b) { return (SimdVec2){.v =
  * @param b Second vector
  * @return SimdVec2 containing (a.x - b.x, a.y - b.y)
  */
-static inline SimdVec2 vec2_sub(SimdVec2 a, SimdVec2 b) { return (SimdVec2){.v = simd_sub(a.v, b.v)}; }
+static inline SimdVec2 vec2_sub(SimdVec2 a, SimdVec2 b) {
+    return (SimdVec2){.v = simd_sub(a.v, b.v)};
+}
 
 /**
  * @brief Multiply a 2D vector by a scalar.
@@ -281,7 +297,9 @@ static inline SimdVec2 vec2_sub(SimdVec2 a, SimdVec2 b) { return (SimdVec2){.v =
  *
  * @note The scalar is broadcast to all SIMD lanes for parallel multiplication
  */
-static inline SimdVec2 vec2_mul(SimdVec2 a, float s) { return (SimdVec2){.v = simd_mul(a.v, simd_set1(s))}; }
+static inline SimdVec2 vec2_mul(SimdVec2 a, float s) {
+    return (SimdVec2){.v = simd_mul(a.v, simd_set1(s))};
+}
 
 /**
  * @brief Compute dot product of two 2D vectors.
@@ -400,7 +418,9 @@ static inline SimdVec2 vec2_rotate(SimdVec2 v, float angle) {
  * @param b The second point.
  * @return float The squared Euclidean distance |b - a|^2.
  */
-static inline float vec2_distance_sq(SimdVec2 a, SimdVec2 b) { return vec2_length_sq(vec2_sub(b, a)); }
+static inline float vec2_distance_sq(SimdVec2 a, SimdVec2 b) {
+    return vec2_length_sq(vec2_sub(b, a));
+}
 
 /**
  * @brief Computes the Euclidean distance between two points.
@@ -444,7 +464,9 @@ static inline SimdVec2 vec2_project(SimdVec2 a, SimdVec2 b) {
  * @brief Gets the component of A perpendicular to B.
  * Formula: A - Project(A, B)
  */
-static inline SimdVec2 vec2_reject(SimdVec2 a, SimdVec2 b) { return vec2_sub(a, vec2_project(a, b)); }
+static inline SimdVec2 vec2_reject(SimdVec2 a, SimdVec2 b) {
+    return vec2_sub(a, vec2_project(a, b));
+}
 
 /**
  * @brief Returns a vector perpendicular to v (-y, x).
@@ -455,6 +477,141 @@ static inline SimdVec2 vec2_perpendicular(SimdVec2 v) {
     // We can use simd_set for clarity or swizzle macros if defined.
     // X' = -Y, Y' = X
     return (SimdVec2){.v = simd_set(-v.y, v.x, 0.0f, 0.0f)};
+}
+
+/**
+ * @brief 2D scalar cross product (the Z component of the 3D cross product).
+ *
+ * Computes @c a.x * b.y - a.y * b.x. The result is positive when @p b lies
+ * counter-clockwise from @p a, zero for parallel vectors, and negative when
+ * clockwise. This is the signed area of the parallelogram spanned by the
+ * vectors (or twice the signed area of the triangle they form with the
+ * origin), which makes it the standard orientation/back-face test in 2D.
+ *
+ * @param a First vector.
+ * @param b Second vector.
+ * @return Signed scalar cross product.
+ */
+static inline float vec2_cross(SimdVec2 a, SimdVec2 b) { return (a.x * b.y) - (a.y * b.x); }
+
+/**
+ * @brief Builds a unit direction vector from an angle in radians.
+ *
+ * Returns @c (cos(angle), sin(angle)) with zero padding in Z/W. The angle is
+ * measured counter-clockwise from +X, matching vec2_angle() and
+ * vec2_rotate().
+ *
+ * @param radians Angle in radians.
+ * @return Unit direction as a SimdVec2.
+ */
+static inline SimdVec2 vec2_from_angle(float radians) {
+    return (SimdVec2){.v = simd_set(cosf(radians), sinf(radians), 0.0f, 0.0f)};
+}
+
+/**
+ * @brief Signed angle of a 2D vector relative to +X, in radians.
+ *
+ * Uses atan2(v.y, v.x), so the range is (-pi, pi] and the result is stable
+ * through all four quadrants. A zero vector returns 0 by convention of atan2.
+ *
+ * @param v Input vector.
+ * @return Counter-clockwise angle from +X in radians.
+ */
+static inline float vec2_angle(SimdVec2 v) { return atan2f(v.y, v.x); }
+
+/**
+ * @brief Builds a 2D vector from polar coordinates.
+ *
+ * Converts (radius, angle) into @c (radius*cos(angle), radius*sin(angle)).
+ * The angle uses the same counter-clockwise-from-+X convention as
+ * vec2_from_angle(). Negative radii mirror the point through the origin.
+ *
+ * @param radius Radial distance from the origin.
+ * @param radians Polar angle in radians.
+ * @return Cartesian vector.
+ */
+static inline SimdVec2 vec2_from_polar(float radius, float radians) {
+    return vec2_mul(vec2_from_angle(radians), radius);
+}
+
+/**
+ * @brief Rotates a 2D point around an arbitrary pivot.
+ *
+ * Translates the point into pivot-local space (@c v - pivot), applies the
+ * standard 2D counter-clockwise rotation, then translates back. This is the
+ * 2D analogue of rotating a mesh vertex about a joint or cursor.
+ *
+ * @param v     2D point to rotate.
+ * @param pivot Center of rotation.
+ * @param angle Rotation angle in radians (positive = counter-clockwise).
+ * @return Rotated 2D point.
+ */
+static inline SimdVec2 vec2_rotate_around(SimdVec2 v, SimdVec2 pivot, float angle) {
+    return vec2_add(vec2_rotate(vec2_sub(v, pivot), angle), pivot);
+}
+
+/**
+ * @brief Fused multiply-add for 2D vectors: component-wise @c a*b + c.
+ *
+ * Maps directly to simd_madd(), which uses hardware FMA when available and
+ * falls back to mul+add otherwise. Handy for building affine combinations
+ * and 2D polynomial/SDF evaluations without temporary vectors.
+ *
+ * @param a Multiplicand vector.
+ * @param b Multiplier vector.
+ * @param c Additive vector.
+ * @return Component-wise @c a*b + c.
+ */
+static inline SimdVec2 vec2_madd(SimdVec2 a, SimdVec2 b, SimdVec2 c) {
+    return (SimdVec2){.v = simd_madd(a.v, b.v, c.v)};
+}
+
+/**
+ * @brief True when both components are finite (not NaN or +/-Inf).
+ *
+ * Intended for validation after geometric/ML computations that can produce
+ * NaNs (normalizing zero vectors, log of non-positive values, etc.). Only
+ * X and Y are checked; the unused Z/W padding is ignored.
+ *
+ * @param v Vector to validate.
+ * @return true if x and y are both finite.
+ */
+static inline bool vec2_is_finite(SimdVec2 v) { return isfinite(v.x) && isfinite(v.y); }
+
+/**
+ * @brief Component-wise comparison of two stored Vec2 values within epsilon.
+ *
+ * Checks @c |a.x-b.x| <= epsilon and @c |a.y-b.y| <= epsilon independently.
+ * Converted to SIMD storage first so the storage and compute APIs share one
+ * comparison path.
+ *
+ * @param a       First storage vector.
+ * @param b       Second storage vector.
+ * @param epsilon Inclusive absolute tolerance.
+ * @return true if both components are within tolerance.
+ */
+static inline bool vec2_equals(Vec2 a, Vec2 b, float epsilon) {
+    SimdVec2 sa = vec2_load(a);
+    SimdVec2 sb = vec2_load(b);
+    return (fabsf(sa.x - sb.x) <= epsilon && fabsf(sa.y - sb.y) <= epsilon) != 0;
+}
+
+/**
+ * @brief Linear interpolation with @p t clamped to [0, 1].
+ *
+ * Unlike vec2_lerp(), values of @p t outside unit range are clamped so the
+ * result always lies on the segment from @p a (@c t=0) to @p b (@c t=1).
+ * Useful for clamped blend factors, inverse-lerp results, and UI animation.
+ *
+ * @param a Start vector.
+ * @param b End vector.
+ * @param t Blend factor (clamped internally).
+ * @return Interpolated vector.
+ */
+static inline SimdVec2 vec2_lerp_clamped(SimdVec2 a, SimdVec2 b, float t) {
+    if (t < 0.0f) t = 0.0f;
+    if (t > 1.0f) t = 1.0f;
+    return vec2_lerp(a, b, t);
 }
 
 /* ==================================================
@@ -496,7 +653,9 @@ static inline Vec3 vec3_store(SimdVec3 v) { return (Vec3){v.x, v.y, v.z}; }
  * @param b Second vector
  * @return SimdVec3 containing (a.x + b.x, a.y + b.y, a.z + b.z)
  */
-static inline SimdVec3 vec3_add(SimdVec3 a, SimdVec3 b) { return (SimdVec3){.v = simd_add(a.v, b.v)}; }
+static inline SimdVec3 vec3_add(SimdVec3 a, SimdVec3 b) {
+    return (SimdVec3){.v = simd_add(a.v, b.v)};
+}
 
 /**
  * @brief Subtract two 3D vectors.
@@ -507,7 +666,9 @@ static inline SimdVec3 vec3_add(SimdVec3 a, SimdVec3 b) { return (SimdVec3){.v =
  * @param b Second vector
  * @return SimdVec3 containing (a.x - b.x, a.y - b.y, a.z - b.z)
  */
-static inline SimdVec3 vec3_sub(SimdVec3 a, SimdVec3 b) { return (SimdVec3){.v = simd_sub(a.v, b.v)}; }
+static inline SimdVec3 vec3_sub(SimdVec3 a, SimdVec3 b) {
+    return (SimdVec3){.v = simd_sub(a.v, b.v)};
+}
 
 /**
  * @brief Multiply a 3D vector by a scalar.
@@ -518,7 +679,9 @@ static inline SimdVec3 vec3_sub(SimdVec3 a, SimdVec3 b) { return (SimdVec3){.v =
  * @param s Scalar multiplier
  * @return SimdVec3 containing (a.x * s, a.y * s, a.z * s)
  */
-static inline SimdVec3 vec3_mul(SimdVec3 a, float s) { return (SimdVec3){.v = simd_mul(a.v, simd_set1(s))}; }
+static inline SimdVec3 vec3_mul(SimdVec3 a, float s) {
+    return (SimdVec3){.v = simd_mul(a.v, simd_set1(s))};
+}
 
 /**
  * @brief Component-wise multiply two 3D vectors (Hadamard product).
@@ -533,7 +696,9 @@ static inline SimdVec3 vec3_mul(SimdVec3 a, float s) { return (SimdVec3){.v = si
  * @note This is NOT the dot product. Each component is multiplied
  *       independently without summing.
  */
-static inline SimdVec3 vec3_scale(SimdVec3 a, SimdVec3 b) { return (SimdVec3){.v = simd_mul(a.v, b.v)}; }
+static inline SimdVec3 vec3_scale(SimdVec3 a, SimdVec3 b) {
+    return (SimdVec3){.v = simd_mul(a.v, b.v)};
+}
 
 /**
  * @brief Compute dot product of two 3D vectors.
@@ -575,7 +740,9 @@ static inline float vec3_dot(SimdVec3 a, SimdVec3 b) { return simd_dot3(a.v, b.v
  * @note Common uses: computing surface normals, torque,
  *       angular momentum, coordinate system construction.
  */
-static inline SimdVec3 vec3_cross(SimdVec3 a, SimdVec3 b) { return (SimdVec3){.v = simd_cross(a.v, b.v)}; }
+static inline SimdVec3 vec3_cross(SimdVec3 a, SimdVec3 b) {
+    return (SimdVec3){.v = simd_cross(a.v, b.v)};
+}
 
 /**
  * @brief Compute squared length of a 3D vector.
@@ -638,7 +805,9 @@ static inline SimdVec3 vec3_normalize(SimdVec3 v) { return (SimdVec3){.v = simd_
  * @warning SSE rsqrt has ~0.1% error. NEON can be more precise but
  *          still approximate. Use vec3_normalize() for critical paths.
  */
-static inline SimdVec3 vec3_normalize_fast(SimdVec3 v) { return (SimdVec3){.v = simd_normalize3_fast(v.v)}; }
+static inline SimdVec3 vec3_normalize_fast(SimdVec3 v) {
+    return (SimdVec3){.v = simd_normalize3_fast(v.v)};
+}
 
 /**
  * @brief Computes the squared distance between two points.
@@ -647,7 +816,9 @@ static inline SimdVec3 vec3_normalize_fast(SimdVec3 v) { return (SimdVec3){.v = 
  * @param b The second point.
  * @return float The squared Euclidean distance |b - a|^2.
  */
-static inline float vec3_distance_sq(SimdVec3 a, SimdVec3 b) { return vec3_length_sq(vec3_sub(b, a)); }
+static inline float vec3_distance_sq(SimdVec3 a, SimdVec3 b) {
+    return vec3_length_sq(vec3_sub(b, a));
+}
 
 /**
  * @brief Computes the Euclidean distance between two points.
@@ -699,7 +870,9 @@ static inline SimdVec3 vec3_project(SimdVec3 a, SimdVec3 b) {
  * @param b The reference direction.
  * @return SimdVec3 The perpendicular component.
  */
-static inline SimdVec3 vec3_reject(SimdVec3 a, SimdVec3 b) { return vec3_sub(a, vec3_project(a, b)); }
+static inline SimdVec3 vec3_reject(SimdVec3 a, SimdVec3 b) {
+    return vec3_sub(a, vec3_project(a, b));
+}
 
 /**
  * @brief Generates an arbitrary unit vector orthogonal to v.
@@ -784,7 +957,9 @@ static inline float vec4_length_sq(SimdVec4 v) { return simd_length_sq4(v.v); }
  * @param b Second vector
  * @return Component-wise sum
  */
-static inline SimdVec4 vec4_add(SimdVec4 a, SimdVec4 b) { return (SimdVec4){.v = simd_add(a.v, b.v)}; }
+static inline SimdVec4 vec4_add(SimdVec4 a, SimdVec4 b) {
+    return (SimdVec4){.v = simd_add(a.v, b.v)};
+}
 
 /**
  * @brief Subtract two 4D vectors.
@@ -793,7 +968,9 @@ static inline SimdVec4 vec4_add(SimdVec4 a, SimdVec4 b) { return (SimdVec4){.v =
  * @param b Second vector
  * @return Component-wise difference (a - b)
  */
-static inline SimdVec4 vec4_sub(SimdVec4 a, SimdVec4 b) { return (SimdVec4){.v = simd_sub(a.v, b.v)}; }
+static inline SimdVec4 vec4_sub(SimdVec4 a, SimdVec4 b) {
+    return (SimdVec4){.v = simd_sub(a.v, b.v)};
+}
 
 /**
  * @brief Multiply a 4D vector by a scalar.
@@ -802,7 +979,9 @@ static inline SimdVec4 vec4_sub(SimdVec4 a, SimdVec4 b) { return (SimdVec4){.v =
  * @param s Scalar multiplier
  * @return Uniformly scaled vector
  */
-static inline SimdVec4 vec4_mul(SimdVec4 a, float s) { return (SimdVec4){.v = simd_mul(a.v, simd_set1(s))}; }
+static inline SimdVec4 vec4_mul(SimdVec4 a, float s) {
+    return (SimdVec4){.v = simd_mul(a.v, simd_set1(s))};
+}
 
 /**
  * @brief Divides a 4D vector by a scalar.
@@ -847,7 +1026,9 @@ static inline float vec4_dot(SimdVec4 a, SimdVec4 b) { return simd_dot4(a.v, b.v
  *
  * @note Common uses: RGBA color blending, per-component scaling.
  */
-static inline SimdVec4 vec4_scale(SimdVec4 a, SimdVec4 b) { return (SimdVec4){.v = simd_mul(a.v, b.v)}; }
+static inline SimdVec4 vec4_scale(SimdVec4 a, SimdVec4 b) {
+    return (SimdVec4){.v = simd_mul(a.v, b.v)};
+}
 
 /**
  * @brief Normalize a 4D vector to unit length.
@@ -884,16 +1065,24 @@ static inline SimdVec3 vec3_div(SimdVec3 a, float s) {
 }
 
 /** @brief Component-wise minimum of two 2D vectors. */
-static inline SimdVec2 vec2_min(SimdVec2 a, SimdVec2 b) { return (SimdVec2){.v = simd_min(a.v, b.v)}; }
+static inline SimdVec2 vec2_min(SimdVec2 a, SimdVec2 b) {
+    return (SimdVec2){.v = simd_min(a.v, b.v)};
+}
 /** @brief Component-wise maximum of two 2D vectors. */
-static inline SimdVec2 vec2_max(SimdVec2 a, SimdVec2 b) { return (SimdVec2){.v = simd_max(a.v, b.v)}; }
+static inline SimdVec2 vec2_max(SimdVec2 a, SimdVec2 b) {
+    return (SimdVec2){.v = simd_max(a.v, b.v)};
+}
 /** @brief Component-wise absolute value of a 2D vector. */
 static inline SimdVec2 vec2_abs(SimdVec2 v) { return (SimdVec2){.v = simd_abs(v.v)}; }
 
 /** @brief Component-wise minimum of two 3D vectors. */
-static inline SimdVec3 vec3_min(SimdVec3 a, SimdVec3 b) { return (SimdVec3){.v = simd_min(a.v, b.v)}; }
+static inline SimdVec3 vec3_min(SimdVec3 a, SimdVec3 b) {
+    return (SimdVec3){.v = simd_min(a.v, b.v)};
+}
 /** @brief Component-wise maximum of two 3D vectors. */
-static inline SimdVec3 vec3_max(SimdVec3 a, SimdVec3 b) { return (SimdVec3){.v = simd_max(a.v, b.v)}; }
+static inline SimdVec3 vec3_max(SimdVec3 a, SimdVec3 b) {
+    return (SimdVec3){.v = simd_max(a.v, b.v)};
+}
 /** @brief Component-wise absolute value of a 3D vector. */
 static inline SimdVec3 vec3_abs(SimdVec3 v) { return (SimdVec3){.v = simd_abs(v.v)}; }
 
@@ -902,7 +1091,9 @@ static inline SimdVec3 vec3_abs(SimdVec3 v) { return (SimdVec3){.v = simd_abs(v.
  *
  * Formula: R = I - 2 * dot(N, I) * N.  N must be normalized.
  */
-static inline SimdVec2 vec2_reflect(SimdVec2 i, SimdVec2 n) { return vec2_sub(i, vec2_mul(n, 2.0f * vec2_dot(n, i))); }
+static inline SimdVec2 vec2_reflect(SimdVec2 i, SimdVec2 n) {
+    return vec2_sub(i, vec2_mul(n, 2.0f * vec2_dot(n, i)));
+}
 
 /**
  * @brief Reflects incident vector I about surface normal N (3D).
@@ -910,7 +1101,9 @@ static inline SimdVec2 vec2_reflect(SimdVec2 i, SimdVec2 n) { return vec2_sub(i,
  * Formula: R = I - 2 * dot(N, I) * N.  N must be normalized.
  * Classic uses: mirror reflections, bounce lighting, billiard physics.
  */
-static inline SimdVec3 vec3_reflect(SimdVec3 i, SimdVec3 n) { return vec3_sub(i, vec3_mul(n, 2.0f * vec3_dot(n, i))); }
+static inline SimdVec3 vec3_reflect(SimdVec3 i, SimdVec3 n) {
+    return vec3_sub(i, vec3_mul(n, 2.0f * vec3_dot(n, i)));
+}
 
 /**
  * @brief Unsigned angle between two 2D vectors in radians [0, pi].
@@ -919,7 +1112,7 @@ static inline SimdVec3 vec3_reflect(SimdVec3 i, SimdVec3 n) { return vec3_sub(i,
  * near-parallel vectors (unlike acos of the dot product).
  */
 static inline float vec2_angle_between(SimdVec2 a, SimdVec2 b) {
-    return atan2f(fabsf(a.x * b.y - a.y * b.x), vec2_dot(a, b));
+    return atan2f(fabsf((a.x * b.y) - (a.y * b.x)), vec2_dot(a, b));
 }
 
 /**
@@ -930,7 +1123,7 @@ static inline float vec2_angle_between(SimdVec2 a, SimdVec2 b) {
  */
 static inline float vec3_angle_between(SimdVec3 a, SimdVec3 b) {
     Vec3 c = vec3_store(vec3_cross(a, b));
-    return atan2f(sqrtf(c.x * c.x + c.y * c.y + c.z * c.z), vec3_dot(a, b));
+    return atan2f(sqrtf((c.x * c.x) + (c.y * c.y) + (c.z * c.z)), vec3_dot(a, b));
 }
 
 /* ==================================================
@@ -950,8 +1143,8 @@ static inline float vec3_angle_between(SimdVec3 a, SimdVec3 b) {
 static inline SimdVec3 vec3_rotate_x(SimdVec3 v, float angle) {
     float c = cosf(angle);
     float s = sinf(angle);
-    float ny = v.y * c - v.z * s;
-    float nz = v.y * s + v.z * c;
+    float ny = (v.y * c) - (v.z * s);
+    float nz = (v.y * s) + (v.z * c);
     return (SimdVec3){.v = simd_set(v.x, ny, nz, 0.0f)};
 }
 
@@ -968,8 +1161,8 @@ static inline SimdVec3 vec3_rotate_x(SimdVec3 v, float angle) {
 static inline SimdVec3 vec3_rotate_y(SimdVec3 v, float angle) {
     float c = cosf(angle);
     float s = sinf(angle);
-    float nx = v.x * c + v.z * s;
-    float nz = -v.x * s + v.z * c;
+    float nx = (v.x * c) + (v.z * s);
+    float nz = (-v.x * s) + (v.z * c);
     return (SimdVec3){.v = simd_set(nx, v.y, nz, 0.0f)};
 }
 
@@ -987,8 +1180,8 @@ static inline SimdVec3 vec3_rotate_y(SimdVec3 v, float angle) {
 static inline SimdVec3 vec3_rotate_z(SimdVec3 v, float angle) {
     float c = cosf(angle);
     float s = sinf(angle);
-    float nx = v.x * c - v.y * s;
-    float ny = v.x * s + v.y * c;
+    float nx = (v.x * c) - (v.y * s);
+    float ny = (v.x * s) + (v.y * c);
     return (SimdVec3){.v = simd_set(nx, ny, v.z, 0.0f)};
 }
 
@@ -1024,8 +1217,8 @@ static inline SimdVec4 vec4_rotate_x(SimdVec4 v, float angle) {
 
     // Apply rotation matrix to Y and Z components
     // X and W are preserved
-    float ny = v.y * c - v.z * s;
-    float nz = v.y * s + v.z * c;
+    float ny = (v.y * c) - (v.z * s);
+    float nz = (v.y * s) + (v.z * c);
 
     return (SimdVec4){.v = simd_set(v.x, ny, nz, v.w)};
 }
@@ -1057,8 +1250,8 @@ static inline SimdVec4 vec4_rotate_y(SimdVec4 v, float angle) {
 
     // Apply rotation matrix to X and Z components
     // Y and W are preserved
-    float nx = v.x * c + v.z * s;
-    float nz = -v.x * s + v.z * c;
+    float nx = (v.x * c) + (v.z * s);
+    float nz = (-v.x * s) + (v.z * c);
 
     return (SimdVec4){.v = simd_set(nx, v.y, nz, v.w)};
 }
@@ -1092,8 +1285,8 @@ static inline SimdVec4 vec4_rotate_z(SimdVec4 v, float angle) {
 
     // Apply rotation matrix to X and Y components
     // Z and W are preserved
-    float nx = v.x * c - v.y * s;
-    float ny = v.x * s + v.y * c;
+    float nx = (v.x * c) - (v.y * s);
+    float ny = (v.x * s) + (v.y * c);
 
     return (SimdVec4){.v = simd_set(nx, ny, v.z, v.w)};
 }
@@ -1153,7 +1346,9 @@ static inline bool vec4_equals(Vec4 a, Vec4 b, float epsilon) {
  * @param b The second vector.
  * @return float The squared Euclidean distance |b - a|^2.
  */
-static inline float vec4_distance_sq(SimdVec4 a, SimdVec4 b) { return vec4_length_sq(vec4_sub(b, a)); }
+static inline float vec4_distance_sq(SimdVec4 a, SimdVec4 b) {
+    return vec4_length_sq(vec4_sub(b, a));
+}
 
 /**
  * @brief Computes the Euclidean distance between two 4D vectors.
@@ -1205,17 +1400,23 @@ static inline SimdVec4 vec4_project(SimdVec4 a, SimdVec4 b) {
  * @param b The reference direction.
  * @return SimdVec4 The perpendicular component.
  */
-static inline SimdVec4 vec4_reject(SimdVec4 a, SimdVec4 b) { return vec4_sub(a, vec4_project(a, b)); }
+static inline SimdVec4 vec4_reject(SimdVec4 a, SimdVec4 b) {
+    return vec4_sub(a, vec4_project(a, b));
+}
 
 /**
  * @brief Returns a vector with the component-wise minimum of two vectors.
  */
-static inline SimdVec4 vec4_min(SimdVec4 a, SimdVec4 b) { return (SimdVec4){.v = simd_min(a.v, b.v)}; }
+static inline SimdVec4 vec4_min(SimdVec4 a, SimdVec4 b) {
+    return (SimdVec4){.v = simd_min(a.v, b.v)};
+}
 
 /**
  * @brief Returns a vector with the component-wise maximum of two vectors.
  */
-static inline SimdVec4 vec4_max(SimdVec4 a, SimdVec4 b) { return (SimdVec4){.v = simd_max(a.v, b.v)}; }
+static inline SimdVec4 vec4_max(SimdVec4 a, SimdVec4 b) {
+    return (SimdVec4){.v = simd_max(a.v, b.v)};
+}
 
 /**
  * @brief Returns a vector with the component-wise absolute value.
@@ -1314,7 +1515,9 @@ static inline SimdVec3 vec4_perspective_divide(SimdVec4 v) {
  * Zero when the three vectors are coplanar — useful for back-face and
  * degenerate-triangle detection.
  */
-static inline float vec3_triple_product(SimdVec3 a, SimdVec3 b, SimdVec3 c) { return vec3_dot(a, vec3_cross(b, c)); }
+static inline float vec3_triple_product(SimdVec3 a, SimdVec3 b, SimdVec3 c) {
+    return vec3_dot(a, vec3_cross(b, c));
+}
 
 /**
  * @brief Computes barycentric coordinates of p relative to triangle (a, b, c).
@@ -1340,14 +1543,14 @@ static inline Vec3 vec3_barycentric(SimdVec3 a, SimdVec3 b, SimdVec3 c, SimdVec3
     float d20 = vec3_dot(v2, v0);
     float d21 = vec3_dot(v2, v1);
 
-    float denom = d00 * d11 - d01 * d01;
+    float denom = (d00 * d11) - (d01 * d01);
     if (fabsf(denom) < 1e-12f) {
         // Degenerate triangle: weights are meaningless; return centroid weight.
         return (Vec3){1.0f / 3.0f, 1.0f / 3.0f, 1.0f / 3.0f};
     }
 
-    float v = (d11 * d20 - d01 * d21) / denom;
-    float w = (d00 * d21 - d01 * d20) / denom;
+    float v = ((d11 * d20) - (d01 * d21)) / denom;
+    float w = ((d00 * d21) - (d01 * d20)) / denom;
     float u = 1.0f - v - w;
     return (Vec3){u, v, w};
 }
@@ -1364,11 +1567,11 @@ static inline Vec3 vec3_barycentric(SimdVec3 a, SimdVec3 b, SimdVec3 c, SimdVec3
  */
 static inline SimdVec3 vec3_refract(SimdVec3 i, SimdVec3 n, float eta) {
     float cosi = -vec3_dot(i, n);
-    float k = 1.0f - eta * eta * (1.0f - cosi * cosi);
+    float k = 1.0f - (eta * eta * (1.0f - (cosi * cosi)));
     if (k < 0.0f) {
         return (SimdVec3){{0}};  // Total internal reflection
     }
-    return vec3_add(vec3_mul(i, eta), vec3_mul(n, eta * cosi - sqrtf(k)));
+    return vec3_add(vec3_mul(i, eta), vec3_mul(n, (eta * cosi) - sqrtf(k)));
 }
 
 /**
@@ -1378,7 +1581,268 @@ static inline SimdVec3 vec3_refract(SimdVec3 i, SimdVec3 n, float eta) {
  * ray-surface intersections where the geometric normal may point away
  * from the viewer.
  */
-static inline SimdVec3 vec3_faceforward(SimdVec3 n, SimdVec3 i) { return (vec3_dot(n, i) < 0.0f) ? n : vec3_neg(n); }
+static inline SimdVec3 vec3_faceforward(SimdVec3 n, SimdVec3 i) {
+    return (vec3_dot(n, i) < 0.0f) ? n : vec3_neg(n);
+}
+
+/**
+ * @brief Fused multiply-add for 3D vectors: component-wise @c a*b + c.
+ *
+ * Uses simd_madd(), which emits a hardware FMA where supported (otherwise
+ * multiply followed by add). Only XYZ are mathematically relevant; the W
+ * padding lane is processed too but never observed by 3D accessors.
+ *
+ * @param a Multiplicand vector.
+ * @param b Multiplier vector.
+ * @param c Additive vector.
+ * @return Component-wise @c a*b + c.
+ */
+static inline SimdVec3 vec3_madd(SimdVec3 a, SimdVec3 b, SimdVec3 c) {
+    return (SimdVec3){.v = simd_madd(a.v, b.v, c.v)};
+}
+
+/**
+ * @brief Rotates a 3D vector around an arbitrary axis using Rodrigues' formula.
+ *
+ * Implements
+ * @f$ v' = v\cos\theta + (a\times v)\sin\theta + a(a\cdot v)(1-\cos\theta) @f$
+ * for unit axis @c a. The axis is normalized first; a zero/degenerate axis
+ * (length squared < 1e-12) is treated as no rotation and the original vector
+ * is returned, preventing NaNs. Rotation follows the right-hand rule:
+ * positive angles rotate counter-clockwise when looking down the axis toward
+ * the origin.
+ *
+ * @param v     Vector to rotate.
+ * @param axis  Rotation axis (need not be unit length; normalized internally).
+ * @param angle Rotation angle in radians (right-hand rule).
+ * @return Rotated vector (W padding preserved from @p v).
+ */
+static inline SimdVec3 vec3_rotate_axis(SimdVec3 v, SimdVec3 axis, float angle) {
+    float axis_len_sq = vec3_length_sq(axis);
+    if (axis_len_sq < 1e-12f) return v;
+    axis = vec3_normalize(axis);
+    const float c = cosf(angle);
+    const float s = sinf(angle);
+    const float t = 1.0f - c;
+    const SimdVec3 cross_av = vec3_cross(axis, v);
+    const float dot_av = vec3_dot(axis, v);
+    return vec3_add(vec3_add(vec3_mul(v, c), vec3_mul(cross_av, s)), vec3_mul(axis, t * dot_av));
+}
+
+/**
+ * @brief Spherical linear interpolation between two direction vectors.
+ *
+ * Treats both inputs as arbitrary-magnitude directions and normalizes them
+ * first, then interpolates along the shortest great-circle arc:
+ * @f$ \mathrm{slerp}(a,b,t) = a\frac{\sin((1-t)\theta)}{\sin\theta}
+ * + b\frac{\sin(t\theta)}{\sin\theta} @f$ where
+ * @f$ \theta = \arccos(a\cdot b) @f$.
+ *
+ * Edge cases are handled explicitly:
+ * - Zero/degenerate input: falls back to plain vec3_lerp().
+ * - Nearly parallel (|dot| > 0.9995): normalized linear interpolation avoids
+ *   division by a tiny sin(theta).
+ * - Antipodal (dot < -0.9995): the arc is ambiguous; picks an arbitrary
+ *   perpendicular axis via vec3_perpendicular() and rotates @p a by pi*t so
+ *   the result remains a continuous unit vector.
+ *
+ * @param a Start direction (normalized internally).
+ * @param b End direction (normalized internally).
+ * @param t Interpolation factor (not clamped; extrapolation is allowed).
+ * @return Unit vector along the interpolated great-circle arc.
+ */
+static inline SimdVec3 vec3_slerp(SimdVec3 a, SimdVec3 b, float t) {
+    const float alen = vec3_length_sq(a);
+    const float blen = vec3_length_sq(b);
+    if (alen < 1e-12f || blen < 1e-12f) return vec3_lerp(a, b, t);
+
+    a = vec3_mul(a, 1.0f / sqrtf(alen));
+    b = vec3_mul(b, 1.0f / sqrtf(blen));
+    float dot = vec3_dot(a, b);
+    if (dot > 0.9995f || dot < -0.9995f) {
+        if (dot < -0.9995f) {
+            // Antipodal: pick any perpendicular axis and rotate by pi * t.
+            return vec3_rotate_axis(a, vec3_perpendicular(a), SOLIDC_PI * t);
+        }
+        return vec3_normalize(vec3_lerp(a, b, t));
+    }
+    if (dot > 1.0f) dot = 1.0f;
+    if (dot < -1.0f) dot = -1.0f;
+    const float theta = acosf(dot);
+    const float sin_theta = sinf(theta);
+    const float w0 = sinf((1.0f - t) * theta) / sin_theta;
+    const float w1 = sinf(t * theta) / sin_theta;
+    return vec3_add(vec3_mul(a, w0), vec3_mul(b, w1));
+}
+
+/**
+ * @brief Converts Y-up spherical coordinates to a unit direction vector.
+ *
+ * Uses the convention @c x = cos(elevation)*cos(azimuth),
+ * @c y = sin(elevation), @c z = cos(elevation)*sin(azimuth). Azimuth is
+ * measured in the XZ plane from +X toward +Z; elevation is measured above
+ * the XZ plane. This is the same convention as vec3_to_spherical(), so the
+ * two form an inverse pair for non-zero vectors.
+ *
+ * @param azimuth   Horizontal angle in radians.
+ * @param elevation Elevation angle in [-pi/2, pi/2] radians.
+ * @return Unit-length stored Vec3 direction.
+ */
+static inline Vec3 vec3_from_spherical(float azimuth, float elevation) {
+    const float ce = cosf(elevation);
+    return (Vec3){ce * cosf(azimuth), sinf(elevation), ce * sinf(azimuth)};
+}
+
+/**
+ * @brief Converts a 3D direction to Y-up spherical coordinates.
+ *
+ * Computes @c azimuth = atan2(z, x) and @c elevation = asin(y / |v|), with
+ * @c y/|v| clamped to [-1, 1] to absorb floating-point rounding. The vector
+ * is not required to be unit length. A zero/near-zero vector (length < 1e-12)
+ * writes 0 to both outputs; either output pointer may be NULL if only one
+ * coordinate is needed.
+ *
+ * @param v         Direction vector.
+ * @param azimuth   Optional output: azimuth in (-pi, pi] radians.
+ * @param elevation Optional output: elevation in [-pi/2, pi/2] radians.
+ */
+static inline void vec3_to_spherical(SimdVec3 v, float* azimuth, float* elevation) {
+    const float len = sqrtf(vec3_length_sq(v));
+    if (len < 1e-12f) {
+        if (azimuth) *azimuth = 0.0f;
+        if (elevation) *elevation = 0.0f;
+        return;
+    }
+    float y = v.y / len;
+    if (y > 1.0f) y = 1.0f;
+    if (y < -1.0f) y = -1.0f;
+    if (azimuth) *azimuth = atan2f(v.z, v.x);
+    if (elevation) *elevation = asinf(y);
+}
+
+/**
+ * @brief Clamps a vector's length to at most @p max_len (zero-safe).
+ *
+ * Compares squared length against @c max_len^2 first to avoid a square root
+ * for vectors already within the limit. Vectors that exceed the limit are
+ * rescaled along their original direction; a zero vector is returned
+ * unchanged. Negative @p max_len is treated as zero, producing a zero vector
+ * for any non-zero input.
+ *
+ * @param v       Vector to limit.
+ * @param max_len Maximum allowed magnitude (>= 0).
+ * @return Vector with the same direction and length <= max_len.
+ */
+static inline SimdVec3 vec3_clamp_length(SimdVec3 v, float max_len) {
+    if (max_len < 0.0f) max_len = 0.0f;
+    const float len_sq = vec3_length_sq(v);
+    if (len_sq > max_len * max_len && len_sq > 0.0f) {
+        return vec3_mul(v, max_len / sqrtf(len_sq));
+    }
+    return v;
+}
+
+/**
+ * @brief Smooth Hermite interpolation between two 3D points.
+ *
+ * Clamps @p t to [0, 1], maps it through the classic C1 smoothstep polynomial
+ * @f$ s = t^2(3 - 2t) @f$ (zero derivative at both endpoints), and then
+ * linearly interpolates from @p a (@c t=0) to @p b (@c t=1). Useful for
+ * camera easing and anti-aliased step functions.
+ *
+ * @param a Start point.
+ * @param b End point.
+ * @param t Interpolation parameter (clamped internally).
+ * @return Interpolated point.
+ */
+static inline SimdVec3 vec3_smoothstep(SimdVec3 a, SimdVec3 b, float t) {
+    if (t < 0.0f) t = 0.0f;
+    if (t > 1.0f) t = 1.0f;
+    const float s = t * t * (3.0f - (2.0f * t));
+    return vec3_lerp(a, b, s);
+}
+
+/**
+ * @brief True when all three components are finite (not NaN or +/-Inf).
+ *
+ * Ignores the W padding lane. Use to validate geometry/ML results before
+ * passing them to algorithms that assume well-defined values.
+ *
+ * @param v Vector to check.
+ * @return true if x, y, and z are finite.
+ */
+static inline bool vec3_is_finite(SimdVec3 v) {
+    return isfinite(v.x) && isfinite(v.y) && isfinite(v.z);
+}
+
+/**
+ * @brief Fused multiply-add for 4D vectors: component-wise @c a*b + c.
+ *
+ * Applies simd_madd() to all four lanes (X, Y, Z, W). This is useful for
+ * homogeneous coordinates, quaternion algebra, RGBA color math, and
+ * element-wise ML operations.
+ *
+ * @param a Multiplicand vector.
+ * @param b Multiplier vector.
+ * @param c Additive vector.
+ * @return Component-wise @c a*b + c.
+ */
+static inline SimdVec4 vec4_madd(SimdVec4 a, SimdVec4 b, SimdVec4 c) {
+    return (SimdVec4){.v = simd_madd(a.v, b.v, c.v)};
+}
+
+/**
+ * @brief Builds a stored Vec4 from a Vec3 plus an explicit W component.
+ *
+ * Unlike vec4_from_point()/vec4_from_direction(), the caller chooses W
+ * directly, which is useful for homogeneous transforms with arbitrary scale,
+ * clipping planes, and quaternion storage construction.
+ *
+ * @param v Source XYZ components.
+ * @param w Explicit W component.
+ * @return Four-component storage vector.
+ */
+static inline Vec4 vec4_from_vec3(Vec3 v, float w) { return (Vec4){v.x, v.y, v.z, w}; }
+
+/**
+ * @brief Drops the W component of a stored Vec4 to produce a Vec3.
+ *
+ * Performs no perspective divide; use vec4_perspective_divide() when the
+ * input is a homogeneous clip-space point that still needs division by W.
+ *
+ * @param v Source Vec4.
+ * @return X, Y, and Z components of @p v.
+ */
+static inline Vec3 vec3_from_vec4(Vec4 v) { return (Vec3){v.x, v.y, v.z}; }
+
+/**
+ * @brief True when all four components are finite (not NaN or +/-Inf).
+ *
+ * @param v Vector to validate.
+ * @return true if x, y, z, and w are all finite.
+ */
+static inline bool vec4_is_finite(SimdVec4 v) {
+    return isfinite(v.x) && isfinite(v.y) && isfinite(v.z) && isfinite(v.w);
+}
+
+/**
+ * @brief Smooth Hermite interpolation between two 4D vectors.
+ *
+ * Clamps @p t to [0, 1], applies the C1 smoothstep curve
+ * @f$ s = t^2(3 - 2t) @f$, then interpolates from @p a to @p b with
+ * vec4_lerp(). All four components (including W) are interpolated.
+ *
+ * @param a Start vector.
+ * @param b End vector.
+ * @param t Interpolation parameter (clamped internally).
+ * @return Interpolated vector.
+ */
+static inline SimdVec4 vec4_smoothstep(SimdVec4 a, SimdVec4 b, float t) {
+    if (t < 0.0f) t = 0.0f;
+    if (t > 1.0f) t = 1.0f;
+    const float s = t * t * (3.0f - (2.0f * t));
+    return vec4_lerp(a, b, s);
+}
 
 /* ==================================================
    Activation Functions (ML primitives)
@@ -1438,8 +1902,12 @@ static inline SimdVec4 vec4_sigmoid(SimdVec4 v) {
 
 /** @brief Hyperbolic tangent per component. */
 static inline SimdVec2 vec2_tanh(SimdVec2 v) { return (SimdVec2){{tanhf(v.x), tanhf(v.y)}}; }
-static inline SimdVec3 vec3_tanh(SimdVec3 v) { return (SimdVec3){{tanhf(v.x), tanhf(v.y), tanhf(v.z)}}; }
-static inline SimdVec4 vec4_tanh(SimdVec4 v) { return (SimdVec4){{tanhf(v.x), tanhf(v.y), tanhf(v.z), tanhf(v.w)}}; }
+static inline SimdVec3 vec3_tanh(SimdVec3 v) {
+    return (SimdVec3){{tanhf(v.x), tanhf(v.y), tanhf(v.z)}};
+}
+static inline SimdVec4 vec4_tanh(SimdVec4 v) {
+    return (SimdVec4){{tanhf(v.x), tanhf(v.y), tanhf(v.z), tanhf(v.w)}};
+}
 
 /**
  * @brief Softmax over all four lanes of a SimdVec4.
@@ -1450,7 +1918,10 @@ static inline SimdVec4 vec4_tanh(SimdVec4 v) { return (SimdVec4){{tanhf(v.x), ta
  */
 static inline SimdVec4 vec4_softmax(SimdVec4 v) {
     const float m = fmaxf(fmaxf(v.x, v.y), fmaxf(v.z, v.w));
-    const float ex = expf(v.x - m), ey = expf(v.y - m), ez = expf(v.z - m), ew = expf(v.w - m);
+    const float ex = expf(v.x - m);
+    const float ey = expf(v.y - m);
+    const float ez = expf(v.z - m);
+    const float ew = expf(v.w - m);
     const float inv = 1.0f / (ex + ey + ez + ew);
     return (SimdVec4){{ex * inv, ey * inv, ez * inv, ew * inv}};
 }
@@ -1459,4 +1930,4 @@ static inline SimdVec4 vec4_softmax(SimdVec4 v) {
 }
 #endif
 
-#endif  // __VEC_SIMD_H__
+#endif  // SOLIDC_VEC_H

@@ -34,6 +34,7 @@ set(TEST_MODULES
     trie
     flags
     linear_alg
+    math_ext
     prettytable
     defer
     regex

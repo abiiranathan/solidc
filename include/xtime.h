@@ -11,8 +11,12 @@
 #include <time.h>     // for struct tm, time_t
 
 // Definition for strptime on windows.
-#if defined(_WIN32)
-    #include "./win_strptime.h"
+#ifdef _WIN32
+#include "./win_strptime.h"
+#endif
+
+#ifdef __cplusplus
+extern "C" {
 #endif
 
 /**
@@ -64,14 +68,16 @@ xtime_error_t xtime_init(xtime_t* t);
  * Gets current system time with nanosecond precision where available.
  * Automatically captures local timezone offset.
  * @param t Pointer to xtime_t to store current time.
- * @return XTIME_OK on success, XTIME_ERR_INVALID_ARG if t is null, XTIME_ERR_SYSTEM on system error.
+ * @return XTIME_OK on success, XTIME_ERR_INVALID_ARG if t is null, XTIME_ERR_SYSTEM on system
+ * error.
  */
 xtime_error_t xtime_now(xtime_t* t);
 
 /**
  * Gets current system time in UTC (no timezone offset).
  * @param t Pointer to xtime_t to store current time.
- * @return XTIME_OK on success, XTIME_ERR_INVALID_ARG if t is null, XTIME_ERR_SYSTEM on system error.
+ * @return XTIME_OK on success, XTIME_ERR_INVALID_ARG if t is null, XTIME_ERR_SYSTEM on system
+ * error.
  */
 xtime_error_t xtime_utc_now(xtime_t* t);
 
@@ -405,5 +411,9 @@ xtime_error_t xtime_end_of_month(const xtime_t* t, xtime_t* result);
  * @return Error code.
  */
 xtime_error_t xtime_end_of_year(const xtime_t* t, xtime_t* result);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif  // XTIME_H

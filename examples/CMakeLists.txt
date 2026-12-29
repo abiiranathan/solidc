@@ -36,3 +36,6 @@ target_link_libraries(iris_classifier PRIVATE ${SOLIDC_LINK_LIB})
 
 add_executable(sw_renderer sw_renderer.c)
 target_link_libraries(sw_renderer PRIVATE ${SOLIDC_LINK_LIB})
+
+add_executable(neural_shapes neural_shapes.c)
+target_link_libraries(neural_shapes PRIVATE ${SOLIDC_LINK_LIB})

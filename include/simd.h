@@ -54,30 +54,30 @@
  * Note: We assume SSE2 is available on all modern x86 targets.
  */
 #if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
-    #define SIMD_ARCH_X86
-    #include <immintrin.h>
+#define SIMD_ARCH_X86
+#include <immintrin.h>
 
-    /* Check for SSE4.1 support (Standard on Core 2 Duo Penryn and later) */
-    #if defined(__SSE4_1__)
-        #define SIMD_HAS_SSE41
-    #endif
+/* Check for SSE4.1 support (Standard on Core 2 Duo Penryn and later) */
+#ifdef __SSE4_1__
+#define SIMD_HAS_SSE41
+#endif
 
 /*
  * Detect ARM NEON.
  * Distinguishes between AArch64 (ARMv8) and ARMv7 (32-bit).
  */
 #elif defined(__aarch64__) || defined(__arm64__) || defined(_M_ARM64)
-    #define SIMD_ARCH_ARM
-    #define SIMD_ARCH_ARM64
-    #include <arm_neon.h>
+#define SIMD_ARCH_ARM
+#define SIMD_ARCH_ARM64
+#include <arm_neon.h>
 #elif defined(__ARM_NEON) || defined(__ARM_NEON__)
-    #define SIMD_ARCH_ARM
-    #define SIMD_ARCH_ARM32
-    #include <arm_neon.h>
+#define SIMD_ARCH_ARM
+#define SIMD_ARCH_ARM32
+#include <arm_neon.h>
 
 /* Fallback for generic C implementation */
 #else
-    #define SIMD_ARCH_SCALAR
+#define SIMD_ARCH_SCALAR
 #endif
 
 /* =========================================================
@@ -92,7 +92,7 @@
  * Alignment: 16-byte alignment is recommended for performance, though
  * this library utilizes unaligned load/store instructions for safety.
  */
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
 /* Maps to __m128 (XMM registers) */
 typedef __m128 simd_vec_t;
 typedef __m128i simd_ivec_t;
@@ -118,7 +118,7 @@ typedef struct {
  * @brief Creates a vector with all components set to 0.0f.
  */
 static inline simd_vec_t simd_set_zero(void) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_setzero_ps();
 #elif defined(SIMD_ARCH_ARM)
     return vdupq_n_f32(0.0f);
@@ -137,7 +137,7 @@ static inline simd_vec_t simd_set_zero(void) {
  * @return Vector [x, y, z, w]
  */
 static inline simd_vec_t simd_set(float x, float y, float z, float w) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     /*
      * _mm_set_ps inputs are reversed (w, z, y, x) to map to
      * registers [3, 2, 1, 0]. We flip them here for API consistency.
@@ -156,7 +156,7 @@ static inline simd_vec_t simd_set(float x, float y, float z, float w) {
  * @return Vector [s, s, s, s]
  */
 static inline simd_vec_t simd_set1(float s) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_set1_ps(s);
 #elif defined(SIMD_ARCH_ARM)
     return vdupq_n_f32(s);
@@ -173,7 +173,7 @@ static inline simd_vec_t simd_set1(float s) {
  * the pointer is not 16-byte aligned. On modern CPUs, the penalty is negligible.
  */
 static inline simd_vec_t simd_load(const float* ptr) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_loadu_ps(ptr);
 #elif defined(SIMD_ARCH_ARM)
     return vld1q_f32(ptr);
@@ -189,7 +189,7 @@ static inline simd_vec_t simd_load(const float* ptr) {
  * @note Uses unaligned stores.
  */
 static inline void simd_store(float* ptr, simd_vec_t v) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     _mm_storeu_ps(ptr, v);
 #elif defined(SIMD_ARCH_ARM)
     vst1q_f32(ptr, v);
@@ -204,7 +204,7 @@ static inline void simd_store(float* ptr, simd_vec_t v) {
 
 /** @brief Component-wise addition: a + b */
 static inline simd_vec_t simd_add(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_add_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vaddq_f32(a, b);
@@ -215,7 +215,7 @@ static inline simd_vec_t simd_add(simd_vec_t a, simd_vec_t b) {
 
 /** @brief Component-wise subtraction: a - b */
 static inline simd_vec_t simd_sub(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_sub_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vsubq_f32(a, b);
@@ -226,7 +226,7 @@ static inline simd_vec_t simd_sub(simd_vec_t a, simd_vec_t b) {
 
 /** @brief Component-wise multiplication: a * b */
 static inline simd_vec_t simd_mul(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_mul_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vmulq_f32(a, b);
@@ -242,7 +242,7 @@ static inline simd_vec_t simd_mul(simd_vec_t a, simd_vec_t b) {
  * because the hardware lacks a direct vector division instruction.
  */
 static inline simd_vec_t simd_div(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_div_ps(a, b);
 #elif defined(SIMD_ARCH_ARM64)
     return vdivq_f32(a, b);  // Native division on AArch64
@@ -268,12 +268,12 @@ static inline simd_vec_t simd_div(simd_vec_t a, simd_vec_t b) {
  * Falls back to mul + add if hardware support is missing.
  */
 static inline simd_vec_t simd_madd(simd_vec_t a, simd_vec_t b, simd_vec_t c) {
-#if defined(SIMD_ARCH_X86)
-    #if defined(__FMA__)
+#ifdef SIMD_ARCH_X86
+#ifdef __FMA__
     return _mm_fmadd_ps(a, b, c);
-    #else
+#else
     return _mm_add_ps(_mm_mul_ps(a, b), c);
-    #endif
+#endif
 #elif defined(SIMD_ARCH_ARM)
     return vmlaq_f32(c, a, b);  // NEON instruction acts as accumulator: c += a*b
 #else
@@ -283,7 +283,7 @@ static inline simd_vec_t simd_madd(simd_vec_t a, simd_vec_t b, simd_vec_t c) {
 
 /** @brief Negates components: -x */
 static inline simd_vec_t simd_neg(simd_vec_t v) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_sub_ps(_mm_setzero_ps(), v);
 #elif defined(SIMD_ARCH_ARM)
     return vnegq_f32(v);
@@ -294,7 +294,7 @@ static inline simd_vec_t simd_neg(simd_vec_t v) {
 
 /** @brief Absolute value: |x| */
 static inline simd_vec_t simd_abs(simd_vec_t v) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     /* Clear the sign bit (MSB) using a mask */
     static const __m128 sign_mask = {-0.0f, -0.0f, -0.0f, -0.0f};  // 0x80000000
     return _mm_andnot_ps(sign_mask, v);
@@ -311,7 +311,7 @@ static inline simd_vec_t simd_abs(simd_vec_t v) {
 
 /** @brief Component-wise minimum */
 static inline simd_vec_t simd_min(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_min_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vminq_f32(a, b);
@@ -323,7 +323,7 @@ static inline simd_vec_t simd_min(simd_vec_t a, simd_vec_t b) {
 
 /** @brief Component-wise maximum */
 static inline simd_vec_t simd_max(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_max_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vmaxq_f32(a, b);
@@ -339,7 +339,7 @@ static inline simd_vec_t simd_max(simd_vec_t a, simd_vec_t b) {
 
 /** @brief Component-wise Square Root */
 static inline simd_vec_t simd_sqrt(simd_vec_t v) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_sqrt_ps(v);
 #elif defined(SIMD_ARCH_ARM64)
     return vsqrtq_f32(v);
@@ -363,12 +363,13 @@ static inline simd_vec_t simd_sqrt(simd_vec_t v) {
  * vectors where perfect precision isn't required.
  */
 static inline simd_vec_t simd_rsqrt(simd_vec_t v) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_rsqrt_ps(v);
 #elif defined(SIMD_ARCH_ARM)
     return vrsqrteq_f32(v);
 #else
-    return (simd_vec_t){{1.0f / sqrtf(v.f[0]), 1.0f / sqrtf(v.f[1]), 1.0f / sqrtf(v.f[2]), 1.0f / sqrtf(v.f[3])}};
+    return (simd_vec_t){
+        {1.0f / sqrtf(v.f[0]), 1.0f / sqrtf(v.f[1]), 1.0f / sqrtf(v.f[2]), 1.0f / sqrtf(v.f[3])}};
 #endif
 }
 
@@ -377,7 +378,7 @@ static inline simd_vec_t simd_rsqrt(simd_vec_t v) {
  * @note Lower precision (~12 bits), faster than division.
  */
 static inline simd_vec_t simd_rcp(simd_vec_t v) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_rcp_ps(v);
 #elif defined(SIMD_ARCH_ARM)
     return vrecpeq_f32(v);
@@ -388,16 +389,16 @@ static inline simd_vec_t simd_rcp(simd_vec_t v) {
 
 /** @brief Round down to nearest integer (returns float) */
 static inline simd_vec_t simd_floor(simd_vec_t v) {
-#if defined(SIMD_ARCH_X86)
-    #ifdef SIMD_HAS_SSE41
+#ifdef SIMD_ARCH_X86
+#ifdef SIMD_HAS_SSE41
     return _mm_floor_ps(v);
-    #else
+#else
     /* SSE2 Fallback: conversion via scalar math */
     float temp[4];
     _mm_storeu_ps(temp, v);
     for (int i = 0; i < 4; ++i) temp[i] = floorf(temp[i]);
     return _mm_loadu_ps(temp);
-    #endif
+#endif
 #elif defined(SIMD_ARCH_ARM64)
     return vrndmq_f32(v);  // Round towards minus infinity
 #elif defined(SIMD_ARCH_ARM32)
@@ -412,15 +413,15 @@ static inline simd_vec_t simd_floor(simd_vec_t v) {
 
 /** @brief Round up to nearest integer (returns float) */
 static inline simd_vec_t simd_ceil(simd_vec_t v) {
-#if defined(SIMD_ARCH_X86)
-    #ifdef SIMD_HAS_SSE41
+#ifdef SIMD_ARCH_X86
+#ifdef SIMD_HAS_SSE41
     return _mm_ceil_ps(v);
-    #else
+#else
     float temp[4];
     _mm_storeu_ps(temp, v);
     for (int i = 0; i < 4; ++i) temp[i] = ceilf(temp[i]);
     return _mm_loadu_ps(temp);
-    #endif
+#endif
 #elif defined(SIMD_ARCH_ARM64)
     return vrndpq_f32(v);  // Round towards plus infinity
 #elif defined(SIMD_ARCH_ARM32)
@@ -435,15 +436,15 @@ static inline simd_vec_t simd_ceil(simd_vec_t v) {
 
 /** @brief Round to nearest integer */
 static inline simd_vec_t simd_round(simd_vec_t v) {
-#if defined(SIMD_ARCH_X86)
-    #ifdef SIMD_HAS_SSE41
+#ifdef SIMD_ARCH_X86
+#ifdef SIMD_HAS_SSE41
     return _mm_round_ps(v, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
-    #else
+#else
     float temp[4];
     _mm_storeu_ps(temp, v);
     for (int i = 0; i < 4; ++i) temp[i] = roundf(temp[i]);
     return _mm_loadu_ps(temp);
-    #endif
+#endif
 #elif defined(SIMD_ARCH_ARM64)
     return vrndnq_f32(v);  // Round nearest, ties to even
 #elif defined(SIMD_ARCH_ARM32)
@@ -471,7 +472,7 @@ static inline simd_vec_t simd_round(simd_vec_t v) {
  */
 
 static inline simd_vec_t simd_cmpeq(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_cmpeq_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vreinterpretq_f32_u32(vceqq_f32(a, b));
@@ -486,7 +487,7 @@ static inline simd_vec_t simd_cmpeq(simd_vec_t a, simd_vec_t b) {
 }
 
 static inline simd_vec_t simd_cmpneq(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_cmpneq_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vreinterpretq_f32_u32(vmvnq_u32(vceqq_f32(a, b)));  // Bitwise NOT of Equals
@@ -501,7 +502,7 @@ static inline simd_vec_t simd_cmpneq(simd_vec_t a, simd_vec_t b) {
 }
 
 static inline simd_vec_t simd_cmplt(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_cmplt_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vreinterpretq_f32_u32(vcltq_f32(a, b));
@@ -516,7 +517,7 @@ static inline simd_vec_t simd_cmplt(simd_vec_t a, simd_vec_t b) {
 }
 
 static inline simd_vec_t simd_cmple(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_cmple_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vreinterpretq_f32_u32(vcleq_f32(a, b));
@@ -531,7 +532,7 @@ static inline simd_vec_t simd_cmple(simd_vec_t a, simd_vec_t b) {
 }
 
 static inline simd_vec_t simd_cmpgt(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_cmpgt_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vreinterpretq_f32_u32(vcgtq_f32(a, b));
@@ -546,7 +547,7 @@ static inline simd_vec_t simd_cmpgt(simd_vec_t a, simd_vec_t b) {
 }
 
 static inline simd_vec_t simd_cmpge(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_cmpge_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vreinterpretq_f32_u32(vcgeq_f32(a, b));
@@ -565,7 +566,7 @@ static inline simd_vec_t simd_cmpge(simd_vec_t a, simd_vec_t b) {
    ========================================================= */
 
 static inline simd_vec_t simd_and(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_and_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     /* NEON float types require reinterpretation to integer types for bitwise ops */
@@ -584,7 +585,7 @@ static inline simd_vec_t simd_and(simd_vec_t a, simd_vec_t b) {
 }
 
 static inline simd_vec_t simd_or(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_or_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vreinterpretq_f32_u32(vorrq_u32(vreinterpretq_u32_f32(a), vreinterpretq_u32_f32(b)));
@@ -602,7 +603,7 @@ static inline simd_vec_t simd_or(simd_vec_t a, simd_vec_t b) {
 }
 
 static inline simd_vec_t simd_xor(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_xor_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vreinterpretq_f32_u32(veorq_u32(vreinterpretq_u32_f32(a), vreinterpretq_u32_f32(b)));
@@ -621,7 +622,7 @@ static inline simd_vec_t simd_xor(simd_vec_t a, simd_vec_t b) {
 
 /** @brief Bitwise NOT-AND: (~a) & b */
 static inline simd_vec_t simd_andnot(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_andnot_ps(a, b);
 #elif defined(SIMD_ARCH_ARM)
     return vreinterpretq_f32_u32(vbicq_u32(vreinterpretq_u32_f32(b), vreinterpretq_u32_f32(a)));
@@ -643,23 +644,23 @@ static inline simd_vec_t simd_andnot(simd_vec_t a, simd_vec_t b) {
    ========================================================= */
 
 /* Macros to duplicate a specific component across the vector */
-#if defined(SIMD_ARCH_X86)
-    /* _MM_SHUFFLE parameters are (w, z, y, x) indices */
-    #define simd_dup_x(v) _mm_shuffle_ps(v, v, _MM_SHUFFLE(0, 0, 0, 0))
-    #define simd_dup_y(v) _mm_shuffle_ps(v, v, _MM_SHUFFLE(1, 1, 1, 1))
-    #define simd_dup_z(v) _mm_shuffle_ps(v, v, _MM_SHUFFLE(2, 2, 2, 2))
-    #define simd_dup_w(v) _mm_shuffle_ps(v, v, _MM_SHUFFLE(3, 3, 3, 3))
+#ifdef SIMD_ARCH_X86
+/* _MM_SHUFFLE parameters are (w, z, y, x) indices */
+#define simd_dup_x(v) _mm_shuffle_ps(v, v, _MM_SHUFFLE(0, 0, 0, 0))
+#define simd_dup_y(v) _mm_shuffle_ps(v, v, _MM_SHUFFLE(1, 1, 1, 1))
+#define simd_dup_z(v) _mm_shuffle_ps(v, v, _MM_SHUFFLE(2, 2, 2, 2))
+#define simd_dup_w(v) _mm_shuffle_ps(v, v, _MM_SHUFFLE(3, 3, 3, 3))
 #elif defined(SIMD_ARCH_ARM)
     /* NEON lane extraction requires compile-time constant indices */
-    #define simd_dup_x(v) vdupq_n_f32(vgetq_lane_f32(v, 0))
-    #define simd_dup_y(v) vdupq_n_f32(vgetq_lane_f32(v, 1))
-    #define simd_dup_z(v) vdupq_n_f32(vgetq_lane_f32(v, 2))
-    #define simd_dup_w(v) vdupq_n_f32(vgetq_lane_f32(v, 3))
+#define simd_dup_x(v) vdupq_n_f32(vgetq_lane_f32(v, 0))
+#define simd_dup_y(v) vdupq_n_f32(vgetq_lane_f32(v, 1))
+#define simd_dup_z(v) vdupq_n_f32(vgetq_lane_f32(v, 2))
+#define simd_dup_w(v) vdupq_n_f32(vgetq_lane_f32(v, 3))
 #else
-    #define simd_dup_x(v) simd_set1(v.f[0])
-    #define simd_dup_y(v) simd_set1(v.f[1])
-    #define simd_dup_z(v) simd_set1(v.f[2])
-    #define simd_dup_w(v) simd_set1(v.f[3])
+#define simd_dup_x(v) simd_set1(v.f[0])
+#define simd_dup_y(v) simd_set1(v.f[1])
+#define simd_dup_z(v) simd_set1(v.f[2])
+#define simd_dup_w(v) simd_set1(v.f[3])
 #endif
 
 /**
@@ -674,14 +675,14 @@ static inline simd_vec_t simd_andnot(simd_vec_t a, simd_vec_t b) {
  * @param mask Comparison mask
  */
 static inline simd_vec_t simd_blend(simd_vec_t false_vec, simd_vec_t true_vec, simd_vec_t mask) {
-#if defined(SIMD_ARCH_X86)
-    #ifdef SIMD_HAS_SSE41
+#ifdef SIMD_ARCH_X86
+#ifdef SIMD_HAS_SSE41
     /* SSE4.1 dedicated blend instruction */
     return _mm_blendv_ps(false_vec, true_vec, mask);
-    #else
+#else
     /* SSE2 Fallback: (mask & true) | (~mask & false) */
     return _mm_or_ps(_mm_and_ps(mask, true_vec), _mm_andnot_ps(mask, false_vec));
-    #endif
+#endif
 #elif defined(SIMD_ARCH_ARM)
     /* vbslq: Bitwise Select. Selects from true_vec if mask bit is 1, else false_vec */
     uint32x4_t uint_mask = vreinterpretq_u32_f32(mask);
@@ -709,7 +710,7 @@ static inline simd_vec_t simd_blend(simd_vec_t false_vec, simd_vec_t true_vec, s
  * slower than vertical arithmetic.
  */
 static inline float simd_hadd(simd_vec_t v) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     /*
      * Butterfly reduction:
      * 1. Shuffle high half to low half: [z, w, x, y]
@@ -736,7 +737,7 @@ static inline float simd_hadd(simd_vec_t v) {
 
 /** @brief Horizontal Minimum: min(x, y, z, w) */
 static inline float simd_hmin(simd_vec_t v) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     __m128 shuf = _mm_shuffle_ps(v, v, _MM_SHUFFLE(2, 3, 0, 1));
     __m128 mins = _mm_min_ps(v, shuf);
     shuf = _mm_movehl_ps(shuf, mins);
@@ -759,7 +760,7 @@ static inline float simd_hmin(simd_vec_t v) {
 
 /** @brief Horizontal Maximum: max(x, y, z, w) */
 static inline float simd_hmax(simd_vec_t v) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     __m128 shuf = _mm_shuffle_ps(v, v, _MM_SHUFFLE(2, 3, 0, 1));
     __m128 maxs = _mm_max_ps(v, shuf);
     shuf = _mm_movehl_ps(shuf, maxs);
@@ -790,10 +791,10 @@ static inline float simd_hmax(simd_vec_t v) {
  * @note Ignores the w component.
  */
 static inline float simd_dot3(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
-    #ifdef SIMD_HAS_SSE41
+#ifdef SIMD_ARCH_X86
+#ifdef SIMD_HAS_SSE41
     return _mm_cvtss_f32(_mm_dp_ps(a, b, 0x71)); /* mask: xxxx0111 */
-    #else
+#else
     __m128 mul = _mm_mul_ps(a, b);
 
     /*
@@ -807,17 +808,17 @@ static inline float simd_dot3(simd_vec_t a, simd_vec_t b) {
     mul = _mm_and_ps(mul, _mm_castsi128_ps(imask));
 
     return simd_hadd(mul);
-    #endif
+#endif
 #elif defined(SIMD_ARCH_ARM)
     simd_vec_t mul = vmulq_f32(a, b);
     mul = vsetq_lane_f32(0.0f, mul, 3); /* zero W lane (no NaN risk: 0 literal) */
-    #if defined(SIMD_ARCH_ARM64)
+#if defined(SIMD_ARCH_ARM64)
     return vaddvq_f32(mul);
-    #else
+#else
     float32x2_t r = vadd_f32(vget_high_f32(mul), vget_low_f32(mul));
     r = vpadd_f32(r, r);
     return vget_lane_f32(r, 0);
-    #endif
+#endif
 #else
     return a.f[0] * b.f[0] + a.f[1] * b.f[1] + a.f[2] * b.f[2];
 #endif
@@ -828,22 +829,22 @@ static inline float simd_dot3(simd_vec_t a, simd_vec_t b) {
  * @return (x*x + y*y + z*z + w*w) as a scalar float.
  */
 static inline float simd_dot4(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
-    #ifdef SIMD_HAS_SSE41
+#ifdef SIMD_ARCH_X86
+#ifdef SIMD_HAS_SSE41
     /* _mm_dp_ps mask 0xF1: SrcMask=1111 (xyzw), DstMask=0001 (store in x) */
     return _mm_cvtss_f32(_mm_dp_ps(a, b, 0xF1));
-    #else
+#else
     return simd_hadd(_mm_mul_ps(a, b));
-    #endif
+#endif
 #elif defined(SIMD_ARCH_ARM)
     simd_vec_t mul = vmulq_f32(a, b);
-    #if defined(SIMD_ARCH_ARM64)
+#if defined(SIMD_ARCH_ARM64)
     return vaddvq_f32(mul);
-    #else
+#else
     float32x2_t r = vadd_f32(vget_high_f32(mul), vget_low_f32(mul));
     r = vpadd_f32(r, r);
     return vget_lane_f32(r, 0);
-    #endif
+#endif
 #else
     return a.f[0] * b.f[0] + a.f[1] * b.f[1] + a.f[2] * b.f[2] + a.f[3] * b.f[3];
 #endif
@@ -863,7 +864,7 @@ static inline float simd_dot4(simd_vec_t a, simd_vec_t b) {
  * w = 0.0
  */
 static inline simd_vec_t simd_cross(simd_vec_t a, simd_vec_t b) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     /*
      * Efficient shuffle method for SSE:
      * 1. Shuffle A to [y, z, x]
@@ -927,10 +928,10 @@ static inline simd_vec_t simd_normalize3(simd_vec_t v) {
         simd_vec_t result = simd_mul(v, scale);
 
         /* Restore original W component */
-#if defined(SIMD_ARCH_X86)
-    #if defined(SIMD_HAS_SSE41)
+#ifdef SIMD_ARCH_X86
+#ifdef SIMD_HAS_SSE41
         return _mm_blend_ps(result, v, 0x8);  // Mask 1000: copy W from v
-    #else
+#else
         /* SSE2 fallback: bitwise blend keeps xyz of result and takes w
          * from v.  Bitwise AND/OR do not propagate NaN/Inf lanes. */
         {
@@ -941,7 +942,7 @@ static inline simd_vec_t simd_normalize3(simd_vec_t v) {
             www = _mm_and_ps(www, _mm_castsi128_ps(keep_w));
             return _mm_or_ps(result, www);
         }
-    #endif
+#endif
 #elif defined(SIMD_ARCH_ARM)
         return vsetq_lane_f32(vgetq_lane_f32(v, 3), result, 3);
 #else
@@ -984,10 +985,10 @@ static inline simd_vec_t simd_normalize3_fast(simd_vec_t v) {
     simd_vec_t result = simd_mul(v, inv_len);
 
     /* Restore W */
-#if defined(SIMD_ARCH_X86)
-    #if defined(SIMD_HAS_SSE41)
+#ifdef SIMD_ARCH_X86
+#ifdef SIMD_HAS_SSE41
     return _mm_blend_ps(result, v, 0x8);
-    #else
+#else
     {
         __m128 www = _mm_shuffle_ps(v, v, _MM_SHUFFLE(3, 3, 3, 3));
         const __m128i keep_xyz = _mm_set_epi32(0, -1, -1, -1);
@@ -996,7 +997,7 @@ static inline simd_vec_t simd_normalize3_fast(simd_vec_t v) {
         www = _mm_and_ps(www, _mm_castsi128_ps(keep_w));
         return _mm_or_ps(result, www);
     }
-    #endif
+#endif
 #elif defined(SIMD_ARCH_ARM)
     return vsetq_lane_f32(vgetq_lane_f32(v, 3), result, 3);
 #else
@@ -1018,7 +1019,7 @@ static inline simd_vec_t simd_normalize3_fast(simd_vec_t v) {
 static inline bool simd_equals_eps(simd_vec_t a, simd_vec_t b, float epsilon) {
     simd_vec_t sub = simd_sub(a, b);
 
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     /* Abs(sub) < epsilon */
     static const __m128 sign_mask = {-0.0f, -0.0f, -0.0f, -0.0f};
     __m128 abs_diff = _mm_andnot_ps(sign_mask, sub);
@@ -1036,8 +1037,8 @@ static inline bool simd_equals_eps(simd_vec_t a, simd_vec_t b, float epsilon) {
     uint32x2_t min = vmin_u32(vget_low_u32(cmp), vget_high_u32(cmp));
     return vget_lane_u32(min, 0) == 0xFFFFFFFF && vget_lane_u32(min, 1) == 0xFFFFFFFF;
 #else
-    return fabsf(a.f[0] - b.f[0]) < epsilon && fabsf(a.f[1] - b.f[1]) < epsilon && fabsf(a.f[2] - b.f[2]) < epsilon &&
-           fabsf(a.f[3] - b.f[3]) < epsilon;
+    return fabsf(a.f[0] - b.f[0]) < epsilon && fabsf(a.f[1] - b.f[1]) < epsilon &&
+           fabsf(a.f[2] - b.f[2]) < epsilon && fabsf(a.f[3] - b.f[3]) < epsilon;
 #endif
 }
 
@@ -1046,10 +1047,7 @@ static inline bool simd_equals_eps(simd_vec_t a, simd_vec_t b, float epsilon) {
    ========================================================= */
 
 /* Indices for readability */
-#define SIMD_X 0
-#define SIMD_Y 1
-#define SIMD_Z 2
-#define SIMD_W 3
+enum { SIMD_X = 0, SIMD_Y = 1, SIMD_Z = 2, SIMD_W = 3 };
 
 /**
  * @brief Rearranges vector components.
@@ -1059,25 +1057,25 @@ static inline bool simd_equals_eps(simd_vec_t a, simd_vec_t b, float epsilon) {
  *
  * @note This MUST be a macro because x86 intrinsics require compile-time constants.
  */
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
 
-    /*
-     * _MM_SHUFFLE(w, z, y, x) takes indices in reverse order.
-     * We pass v for both inputs to shuffle from the same vector.
-     */
-    #define simd_swizzle(v, x, y, z, w) _mm_shuffle_ps((v), (v), _MM_SHUFFLE((w), (z), (y), (x)))
+/*
+ * _MM_SHUFFLE(w, z, y, x) takes indices in reverse order.
+ * We pass v for both inputs to shuffle from the same vector.
+ */
+#define simd_swizzle(v, x, y, z, w) _mm_shuffle_ps((v), (v), _MM_SHUFFLE((w), (z), (y), (x)))
 
 #elif defined(SIMD_ARCH_ARM)
 
-    /*
-     * __builtin_shufflevector is a CLANG extension; GCC on ARM does not have
-     * it (GCC uses the differently-shaped __builtin_shuffle).  Non-clang
-     * compilers therefore take the portable NEON load/store fallback below,
-     * which every ARM compiler optimizes to vtbl/vext/ins sequences.
-     */
-    #if defined(__clang__)
-        #define simd_swizzle(v, x, y, z, w) __builtin_shufflevector((v), (v), (x), (y), (z), (w))
-    #else
+/*
+ * __builtin_shufflevector is a CLANG extension; GCC on ARM does not have
+ * it (GCC uses the differently-shaped __builtin_shuffle).  Non-clang
+ * compilers therefore take the portable NEON load/store fallback below,
+ * which every ARM compiler optimizes to vtbl/vext/ins sequences.
+ */
+#if defined(__clang__)
+#define simd_swizzle(v, x, y, z, w) __builtin_shufflevector((v), (v), (x), (y), (z), (w))
+#else
 /** Portable fallback for simd_swizzle() on compilers without shuffle builtins. */
 static inline simd_vec_t simd_swizzle_fallback(simd_vec_t v, int i0, int i1, int i2, int i3) {
     float d[4];
@@ -1085,13 +1083,13 @@ static inline simd_vec_t simd_swizzle_fallback(simd_vec_t v, int i0, int i1, int
     float r[4] = {d[i0], d[i1], d[i2], d[i3]};
     return vld1q_f32(r);
 }
-        #define simd_swizzle(v, x, y, z, w) simd_swizzle_fallback((v), (x), (y), (z), (w))
-    #endif
+#define simd_swizzle(v, x, y, z, w) simd_swizzle_fallback((v), (x), (y), (z), (w))
+#endif
 
 #else
 
     /* Scalar Fallback */
-    #define simd_swizzle(v, x, y, z, w) ((simd_vec_t){{(v).f[(x)], (v).f[(y)], (v).f[(z)], (v).f[(w)]}})
+#define simd_swizzle(v, x, y, z, w) ((simd_vec_t){{(v).f[(x)], (v).f[(y)], (v).f[(z)], (v).f[(w)]}})
 
 #endif
 
@@ -1111,7 +1109,7 @@ static inline simd_vec_t simd_swizzle_fallback(simd_vec_t v, int i0, int i1, int
 
 /** @brief Extracts the first component (X) as a scalar float. */
 static inline float simd_get_x(simd_vec_t v) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_cvtss_f32(v);
 #elif defined(SIMD_ARCH_ARM)
     return vgetq_lane_f32(v, 0);
@@ -1122,7 +1120,7 @@ static inline float simd_get_x(simd_vec_t v) {
 
 /** @brief Checks if all bits in the mask are set (True). */
 static inline bool simd_check_all(simd_vec_t mask) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     return _mm_movemask_ps(mask) == 0xF;
 #elif defined(SIMD_ARCH_ARM)
     // Check if minimum of all lanes is NOT 0
@@ -1136,27 +1134,27 @@ static inline bool simd_check_all(simd_vec_t mask) {
 }
 
 /** @brief Transposes a 4x4 matrix defined by 4 row/col vectors in-place. */
-#if defined(SIMD_ARCH_X86)
-    #define simd_transpose4(r0, r1, r2, r3) _MM_TRANSPOSE4_PS(r0, r1, r2, r3)
+#ifdef SIMD_ARCH_X86
+#define simd_transpose4(r0, r1, r2, r3) _MM_TRANSPOSE4_PS(r0, r1, r2, r3)
 #elif defined(SIMD_ARCH_ARM)
-    #define simd_transpose4(r0, r1, r2, r3)                                        \
-        do {                                                                       \
-            float32x4x2_t t0 = vtrnq_f32(r0, r1);                                  \
-            float32x4x2_t t1 = vtrnq_f32(r2, r3);                                  \
-            r0 = vcombine_f32(vget_low_f32(t0.val[0]), vget_low_f32(t1.val[0]));   \
-            r1 = vcombine_f32(vget_low_f32(t0.val[1]), vget_low_f32(t1.val[1]));   \
-            r2 = vcombine_f32(vget_high_f32(t0.val[0]), vget_high_f32(t1.val[0])); \
-            r3 = vcombine_f32(vget_high_f32(t0.val[1]), vget_high_f32(t1.val[1])); \
-        } while (0)
+#define simd_transpose4(r0, r1, r2, r3)                                        \
+    do {                                                                       \
+        float32x4x2_t t0 = vtrnq_f32(r0, r1);                                  \
+        float32x4x2_t t1 = vtrnq_f32(r2, r3);                                  \
+        r0 = vcombine_f32(vget_low_f32(t0.val[0]), vget_low_f32(t1.val[0]));   \
+        r1 = vcombine_f32(vget_low_f32(t0.val[1]), vget_low_f32(t1.val[1]));   \
+        r2 = vcombine_f32(vget_high_f32(t0.val[0]), vget_high_f32(t1.val[0])); \
+        r3 = vcombine_f32(vget_high_f32(t0.val[1]), vget_high_f32(t1.val[1])); \
+    } while (0)
 #else
-    #define simd_transpose4(r0, r1, r2, r3)                          \
-        do {                                                         \
-            simd_vec_t t0 = r0, t1 = r1, t2 = r2, t3 = r3;           \
-            r0 = (simd_vec_t){{t0.f[0], t1.f[0], t2.f[0], t3.f[0]}}; \
-            r1 = (simd_vec_t){{t0.f[1], t1.f[1], t2.f[1], t3.f[1]}}; \
-            r2 = (simd_vec_t){{t0.f[2], t1.f[2], t2.f[2], t3.f[2]}}; \
-            r3 = (simd_vec_t){{t0.f[3], t1.f[3], t2.f[3], t3.f[3]}}; \
-        } while (0)
+#define simd_transpose4(r0, r1, r2, r3)                          \
+    do {                                                         \
+        simd_vec_t t0 = r0, t1 = r1, t2 = r2, t3 = r3;           \
+        r0 = (simd_vec_t){{t0.f[0], t1.f[0], t2.f[0], t3.f[0]}}; \
+        r1 = (simd_vec_t){{t0.f[1], t1.f[1], t2.f[1], t3.f[1]}}; \
+        r2 = (simd_vec_t){{t0.f[2], t1.f[2], t2.f[2], t3.f[2]}}; \
+        r3 = (simd_vec_t){{t0.f[3], t1.f[3], t2.f[3], t3.f[3]}}; \
+    } while (0)
 #endif
 
 /* =========================================================================
@@ -1210,7 +1208,7 @@ static inline bool simd_check_all(simd_vec_t mask) {
  * @param[in]     len Number of bytes to convert.
  */
 static inline void simd_ascii_lower(char* buf, size_t len) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     const __m128i v80 = _mm_set1_epi8((char)-128); /* 0x80 as int8 */
     const __m128i v20 = _mm_set1_epi8(0x20);
     /* Bounds pre-biased so plain signed cmpgt implements unsigned >= / <=:
@@ -1268,7 +1266,7 @@ static inline void simd_ascii_lower(char* buf, size_t len) {
     /* Scalar tail (0-15 bytes on SIMD paths, full range otherwise). */
     for (; i < len; i++) {
         unsigned char c = (unsigned char)buf[i];
-        if ((unsigned)((c | 0x20u) - 'a') <= 25u && c < 0x80u) buf[i] = (char)(c | 0x20u);
+        if (((c | 0x20u) - 'a') <= 25u && c < 0x80u) buf[i] = (char)(c | 0x20u);
     }
 }
 
@@ -1284,7 +1282,7 @@ static inline void simd_ascii_lower(char* buf, size_t len) {
  * @param[in]     len Number of bytes to convert.
  */
 static inline void simd_ascii_upper(char* buf, size_t len) {
-#if defined(SIMD_ARCH_X86)
+#ifdef SIMD_ARCH_X86
     const __m128i v80 = _mm_set1_epi8((char)-128); /* 0x80 as int8 */
     const __m128i v20 = _mm_set1_epi8(0x20);
     const __m128i lo_bound = _mm_set1_epi8((char)-32); /* ('a'^0x80)-1 == 0xE0 */
@@ -1334,7 +1332,7 @@ static inline void simd_ascii_upper(char* buf, size_t len) {
     /* Scalar tail (0-15 bytes on SIMD paths, full range otherwise). */
     for (; i < len; i++) {
         unsigned char c = (unsigned char)buf[i];
-        if ((unsigned)((c | 0x20u) - 'a') <= 25u && c < 0x80u) buf[i] = (char)(c & ~0x20u);
+        if (((c | 0x20u) - 'a') <= 25u && c < 0x80u) buf[i] = (char)(c & ~0x20u);
     }
 }
 

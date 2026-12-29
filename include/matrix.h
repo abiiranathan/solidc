@@ -15,6 +15,7 @@ extern "C" {
 #include <float.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 
 /**
  * @struct Mat3
@@ -50,8 +51,8 @@ typedef struct ALIGN(16) Mat4 {
  * Creates a Mat3 with elements stored in column-major order.
  * @param m00, m01, ... element values in row-major order (as visualised).
  */
-static inline Mat3 mat3_new_column_major(float m00, float m01, float m02, float m10, float m11, float m12, float m20,
-                                         float m21, float m22) {
+static inline Mat3 mat3_new_column_major(float m00, float m01, float m02, float m10, float m11,
+                                         float m12, float m20, float m21, float m22) {
     Mat3 mat;
     mat.m[0][0] = m00;
     mat.m[1][0] = m01;
@@ -66,9 +67,10 @@ static inline Mat3 mat3_new_column_major(float m00, float m01, float m02, float 
 }
 
 // Helper function to create a Mat4 with column-major storage
-static inline Mat4 mat4_new_column_major(float m00, float m01, float m02, float m03, float m10, float m11, float m12,
-                                         float m13, float m20, float m21, float m22, float m23, float m30, float m31,
-                                         float m32, float m33) {
+static inline Mat4 mat4_new_column_major(float m00, float m01, float m02, float m03, float m10,
+                                         float m11, float m12, float m13, float m20, float m21,
+                                         float m22, float m23, float m30, float m31, float m32,
+                                         float m33) {
     Mat4 mat;
     mat.m[0][0] = m00;
     mat.m[1][0] = m01;
@@ -117,7 +119,9 @@ static inline void mat4_print(Mat4 m, const char* name) {
 // Matrix Initialization
 // ======================
 
-static inline Mat3 mat3_identity(void) { return (Mat3){{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}}}; }
+static inline Mat3 mat3_identity(void) {
+    return (Mat3){{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}}};
+}
 
 static inline bool mat3_equal(Mat3 a, Mat3 b) {
     static float EPSILON = 1e-6f;
@@ -138,8 +142,10 @@ static inline bool mat3_equal(Mat3 a, Mat3 b) {
 static inline bool mat4_equal(Mat4 a, Mat4 b) {
     static float EPSILON = 1e-6f;
     // Unroll comparison for all 4 columns
-    return simd_equals_eps(a.cols[0], b.cols[0], EPSILON) && simd_equals_eps(a.cols[1], b.cols[1], EPSILON) &&
-           simd_equals_eps(a.cols[2], b.cols[2], EPSILON) && simd_equals_eps(a.cols[3], b.cols[3], EPSILON);
+    return (simd_equals_eps(a.cols[0], b.cols[0], EPSILON) &&
+            simd_equals_eps(a.cols[1], b.cols[1], EPSILON) &&
+            simd_equals_eps(a.cols[2], b.cols[2], EPSILON) &&
+            simd_equals_eps(a.cols[3], b.cols[3], EPSILON)) != 0;
 }
 
 static inline Mat3 mat3_diag(Mat3 m) {
@@ -235,9 +241,9 @@ static inline Mat3 mat3_scalar_mul(Mat3 m, float scalar) {
 
 static inline float mat3_determinant(Mat3 m) {
     // Sarrus rule / Co-factor expansion
-    return m.m[0][0] * (m.m[1][1] * m.m[2][2] - m.m[2][1] * m.m[1][2]) -
-           m.m[0][1] * (m.m[1][0] * m.m[2][2] - m.m[2][0] * m.m[1][2]) +
-           m.m[0][2] * (m.m[1][0] * m.m[2][1] - m.m[2][0] * m.m[1][1]);
+    return (m.m[0][0] * ((m.m[1][1] * m.m[2][2]) - (m.m[2][1] * m.m[1][2]))) -
+           (m.m[0][1] * ((m.m[1][0] * m.m[2][2]) - (m.m[2][0] * m.m[1][2]))) +
+           (m.m[0][2] * ((m.m[1][0] * m.m[2][1]) - (m.m[2][0] * m.m[1][1])));
 }
 
 // Matrix LU, Forward Sub, Backward Sub, Exp kept scalar as they are algorithmically complex
@@ -294,16 +300,16 @@ static inline bool mat3_lu(Mat3 A, Mat3* L, Mat3* U, Mat3* P) {
 static inline Vec3 forward_substitution_mat3(Mat3 L, Vec3 b) {
     Vec3 x;
     x.x = b.x / L.m[0][0];
-    x.y = (b.y - L.m[0][1] * x.x) / L.m[1][1];
-    x.z = (b.z - L.m[0][2] * x.x - L.m[1][2] * x.y) / L.m[2][2];
+    x.y = (b.y - (L.m[0][1] * x.x)) / L.m[1][1];
+    x.z = (b.z - (L.m[0][2] * x.x) - (L.m[1][2] * x.y)) / L.m[2][2];
     return x;
 }
 
 static inline Vec3 backward_substitution_mat3(Mat3 U, Vec3 b) {
     Vec3 x;
     x.z = b.z / U.m[2][2];
-    x.y = (b.y - U.m[2][1] * x.z) / U.m[1][1];
-    x.x = (b.x - U.m[1][0] * x.y - U.m[2][0] * x.z) / U.m[0][0];
+    x.y = (b.y - (U.m[2][1] * x.z)) / U.m[1][1];
+    x.x = (b.x - (U.m[1][0] * x.y) - (U.m[2][0] * x.z)) / U.m[0][0];
     return x;
 }
 
@@ -466,34 +472,34 @@ static inline Mat4 mat4_rotate(Vec3 axis, float angle) {
     Mat4 m = mat4_identity();
 
     // Diagonal (Row == Col, so no swap needed)
-    m.m[0][0] = t * a.x * a.x + c;
-    m.m[1][1] = t * a.y * a.y + c;
-    m.m[2][2] = t * a.z * a.z + c;
+    m.m[0][0] = (t * a.x * a.x) + c;
+    m.m[1][1] = (t * a.y * a.y) + c;
+    m.m[2][2] = (t * a.z * a.z) + c;
 
     // Off-diagonals
     // Standard Math: Row 0, Col 1 => t*x*y - s*z
     // Storage: m[1][0]
-    m.m[1][0] = t * a.x * a.y - s * a.z;
+    m.m[1][0] = (t * a.x * a.y) - (s * a.z);
 
     // Standard Math: Row 0, Col 2 => t*x*z + s*y
     // Storage: m[2][0]
-    m.m[2][0] = t * a.x * a.z + s * a.y;
+    m.m[2][0] = (t * a.x * a.z) + (s * a.y);
 
     // Standard Math: Row 1, Col 0 => t*x*y + s*z
     // Storage: m[0][1]
-    m.m[0][1] = t * a.x * a.y + s * a.z;
+    m.m[0][1] = (t * a.x * a.y) + (s * a.z);
 
     // Standard Math: Row 1, Col 2 => t*y*z - s*x
     // Storage: m[2][1]
-    m.m[2][1] = t * a.y * a.z - s * a.x;
+    m.m[2][1] = (t * a.y * a.z) - (s * a.x);
 
     // Standard Math: Row 2, Col 0 => t*x*z - s*y
     // Storage: m[0][2]
-    m.m[0][2] = t * a.x * a.z - s * a.y;
+    m.m[0][2] = (t * a.x * a.z) - (s * a.y);
 
     // Standard Math: Row 2, Col 1 => t*y*z + s*x
     // Storage: m[1][2]
-    m.m[1][2] = t * a.y * a.z + s * a.x;
+    m.m[1][2] = (t * a.y * a.z) + (s * a.x);
 
     return m;
 }
@@ -514,65 +520,101 @@ static inline Mat4 mat4_transpose(Mat4 m) {
 
 static inline float mat4_determinant(Mat4 m) {
     // Column 0 elements
-    float m00 = m.m[0][0], m10 = m.m[0][1], m20 = m.m[0][2], m30 = m.m[0][3];
+    float m00 = m.m[0][0];
+    float m10 = m.m[0][1];
+    float m20 = m.m[0][2];
+    float m30 = m.m[0][3];
     // Column 1 elements
-    float m01 = m.m[1][0], m11 = m.m[1][1], m21 = m.m[1][2], m31 = m.m[1][3];
+    float m01 = m.m[1][0];
+    float m11 = m.m[1][1];
+    float m21 = m.m[1][2];
+    float m31 = m.m[1][3];
     // Column 2 elements
-    float m02 = m.m[2][0], m12 = m.m[2][1], m22 = m.m[2][2], m32 = m.m[2][3];
+    float m02 = m.m[2][0];
+    float m12 = m.m[2][1];
+    float m22 = m.m[2][2];
+    float m32 = m.m[2][3];
     // Column 3 elements
-    float m03 = m.m[3][0], m13 = m.m[3][1], m23 = m.m[3][2], m33 = m.m[3][3];
+    float m03 = m.m[3][0];
+    float m13 = m.m[3][1];
+    float m23 = m.m[3][2];
+    float m33 = m.m[3][3];
 
     // Compute determinant using expansion along the first column
     // This is verbose but allows the compiler to optimize the arithmetic tree
 
-    float det = m00 * (m11 * (m22 * m33 - m32 * m23) - m21 * (m12 * m33 - m32 * m13) + m31 * (m12 * m23 - m22 * m13)) -
-                m10 * (m01 * (m22 * m33 - m32 * m23) - m21 * (m02 * m33 - m32 * m03) + m31 * (m02 * m23 - m22 * m03)) +
-                m20 * (m01 * (m12 * m33 - m32 * m13) - m11 * (m02 * m33 - m32 * m03) + m31 * (m02 * m13 - m12 * m03)) -
-                m30 * (m01 * (m12 * m23 - m22 * m13) - m11 * (m02 * m23 - m22 * m03) + m21 * (m02 * m13 - m12 * m03));
+    float det = (m00 * ((m11 * ((m22 * m33) - (m32 * m23))) - (m21 * ((m12 * m33) - (m32 * m13))) +
+                        (m31 * ((m12 * m23) - (m22 * m13))))) -
+                (m10 * ((m01 * ((m22 * m33) - (m32 * m23))) - (m21 * ((m02 * m33) - (m32 * m03))) +
+                        (m31 * ((m02 * m23) - (m22 * m03))))) +
+                (m20 * ((m01 * ((m12 * m33) - (m32 * m13))) - (m11 * ((m02 * m33) - (m32 * m03))) +
+                        (m31 * ((m02 * m13) - (m12 * m03))))) -
+                (m30 * ((m01 * ((m12 * m23) - (m22 * m13))) - (m11 * ((m02 * m23) - (m22 * m03))) +
+                        (m21 * ((m02 * m13) - (m12 * m03)))));
 
     return det;
 }
 
 static inline Mat4 mat4_inverse(Mat4 m) {
     // 1. Load matrix elements (Column-Major access: m[col][row])
-    float m00 = m.m[0][0], m01 = m.m[1][0], m02 = m.m[2][0], m03 = m.m[3][0];
-    float m10 = m.m[0][1], m11 = m.m[1][1], m12 = m.m[2][1], m13 = m.m[3][1];
-    float m20 = m.m[0][2], m21 = m.m[1][2], m22 = m.m[2][2], m23 = m.m[3][2];
-    float m30 = m.m[0][3], m31 = m.m[1][3], m32 = m.m[2][3], m33 = m.m[3][3];
+    float m00 = m.m[0][0];
+    float m01 = m.m[1][0];
+    float m02 = m.m[2][0];
+    float m03 = m.m[3][0];
+    float m10 = m.m[0][1];
+    float m11 = m.m[1][1];
+    float m12 = m.m[2][1];
+    float m13 = m.m[3][1];
+    float m20 = m.m[0][2];
+    float m21 = m.m[1][2];
+    float m22 = m.m[2][2];
+    float m23 = m.m[3][2];
+    float m30 = m.m[0][3];
+    float m31 = m.m[1][3];
+    float m32 = m.m[2][3];
+    float m33 = m.m[3][3];
 
     // 2. Compute 2x2 Sub-determinants (Factors)
     //    Pairs for Rows 2,3
-    float Fac0 = m22 * m33 - m32 * m23;
-    float Fac1 = m21 * m33 - m31 * m23;
-    float Fac2 = m21 * m32 - m31 * m22;
-    float Fac3 = m20 * m33 - m30 * m23;
-    float Fac4 = m20 * m32 - m30 * m22;
-    float Fac5 = m20 * m31 - m30 * m21;
+    float Fac0 = (m22 * m33) - (m32 * m23);
+    float Fac1 = (m21 * m33) - (m31 * m23);
+    float Fac2 = (m21 * m32) - (m31 * m22);
+    float Fac3 = (m20 * m33) - (m30 * m23);
+    float Fac4 = (m20 * m32) - (m30 * m22);
+    float Fac5 = (m20 * m31) - (m30 * m21);
     //    Pairs for Rows 0,1
-    float Fac6 = m02 * m13 - m12 * m03;
-    float Fac7 = m01 * m13 - m11 * m03;
-    float Fac8 = m01 * m12 - m11 * m02;
-    float Fac9 = m00 * m13 - m10 * m03;
-    float Fac10 = m00 * m12 - m10 * m02;
-    float Fac11 = m00 * m11 - m10 * m01;
+    float Fac6 = (m02 * m13) - (m12 * m03);
+    float Fac7 = (m01 * m13) - (m11 * m03);
+    float Fac8 = (m01 * m12) - (m11 * m02);
+    float Fac9 = (m00 * m13) - (m10 * m03);
+    float Fac10 = (m00 * m12) - (m10 * m02);
+    float Fac11 = (m00 * m11) - (m10 * m01);
 
     // 3. Compute Adjugate Matrix Columns (Transpose of Cofactors)
 
     // Inverse Column 0
-    simd_vec_t col0 = simd_set((m11 * Fac0 - m12 * Fac1 + m13 * Fac2), -(m10 * Fac0 - m12 * Fac3 + m13 * Fac4),
-                               (m10 * Fac1 - m11 * Fac3 + m13 * Fac5), -(m10 * Fac2 - m11 * Fac4 + m12 * Fac5));
+    simd_vec_t col0 = simd_set(((m11 * Fac0) - (m12 * Fac1) + (m13 * Fac2)),
+                               -((m10 * Fac0) - (m12 * Fac3) + (m13 * Fac4)),
+                               ((m10 * Fac1) - (m11 * Fac3) + (m13 * Fac5)),
+                               -((m10 * Fac2) - (m11 * Fac4) + (m12 * Fac5)));
 
     // Inverse Column 1
-    simd_vec_t col1 = simd_set(-(m01 * Fac0 - m02 * Fac1 + m03 * Fac2), (m00 * Fac0 - m02 * Fac3 + m03 * Fac4),
-                               -(m00 * Fac1 - m01 * Fac3 + m03 * Fac5), (m00 * Fac2 - m01 * Fac4 + m02 * Fac5));
+    simd_vec_t col1 = simd_set(-((m01 * Fac0) - (m02 * Fac1) + (m03 * Fac2)),
+                               ((m00 * Fac0) - (m02 * Fac3) + (m03 * Fac4)),
+                               -((m00 * Fac1) - (m01 * Fac3) + (m03 * Fac5)),
+                               ((m00 * Fac2) - (m01 * Fac4) + (m02 * Fac5)));
 
     // Inverse Column 2
-    simd_vec_t col2 = simd_set((m31 * Fac6 - m32 * Fac7 + m33 * Fac8), -(m30 * Fac6 - m32 * Fac9 + m33 * Fac10),
-                               (m30 * Fac7 - m31 * Fac9 + m33 * Fac11), -(m30 * Fac8 - m31 * Fac10 + m32 * Fac11));
+    simd_vec_t col2 = simd_set(((m31 * Fac6) - (m32 * Fac7) + (m33 * Fac8)),
+                               -((m30 * Fac6) - (m32 * Fac9) + (m33 * Fac10)),
+                               ((m30 * Fac7) - (m31 * Fac9) + (m33 * Fac11)),
+                               -((m30 * Fac8) - (m31 * Fac10) + (m32 * Fac11)));
 
     // Inverse Column 3
-    simd_vec_t col3 = simd_set(-(m21 * Fac6 - m22 * Fac7 + m23 * Fac8), (m20 * Fac6 - m22 * Fac9 + m23 * Fac10),
-                               -(m20 * Fac7 - m21 * Fac9 + m23 * Fac11), (m20 * Fac8 - m21 * Fac10 + m22 * Fac11));
+    simd_vec_t col3 = simd_set(-((m21 * Fac6) - (m22 * Fac7) + (m23 * Fac8)),
+                               ((m20 * Fac6) - (m22 * Fac9) + (m23 * Fac10)),
+                               -((m20 * Fac7) - (m21 * Fac9) + (m23 * Fac11)),
+                               ((m20 * Fac8) - (m21 * Fac10) + (m22 * Fac11)));
 
     // 4. Calculate Determinant
     //    Dot product of first column of inputs with first column of adjugate
@@ -601,7 +643,8 @@ static inline Mat4 mat4_inverse(Mat4 m) {
 // Projection Matrices
 // ======================
 
-static inline Mat4 mat4_ortho(float left, float right, float bottom, float top, float near, float far) {
+static inline Mat4 mat4_ortho(float left, float right, float bottom, float top, float near,
+                              float far) {
     Mat4 m = mat4_identity();
     // Diagonals
     m.cols[0] = simd_set(2.0f / (right - left), 0, 0, 0);
@@ -621,6 +664,101 @@ static inline Mat4 mat4_perspective(float fov_radians, float aspect, float near,
     m.cols[1] = simd_set(0, 1.0f / tan_half_fov, 0, 0);
     m.cols[2] = simd_set(0, 0, -(far + near) / (far - near), -1.0f);
     m.cols[3] = simd_set(0, 0, -(2.0f * far * near) / (far - near), 0.0f);
+    return m;
+}
+
+/**
+ * @brief Off-center perspective projection (OpenGL clip space, z in [-1, 1]).
+ *
+ * Equivalent to glFrustum(): the view volume spans [left, right] x
+ * [bottom, top] on the near plane (at @c z = -near in view space) and
+ * extends to @p far. The matrix is stored column-major and maps
+ * @c (x,y,z,1) to clip coordinates with @c w_clip = -z_view so the
+ * perspective divide occurs automatically. Useful for tiled rendering,
+ * stereo frusta, asymmetric viewports, and off-axis cameras.
+ *
+ * The implementation fills the bounds:
+ * - diagonal X/Y scaling: @c 2*near/(right-left), @c 2*near/(top-bottom)
+ * - X/Y shear terms: @c (right+left)/(right-left), @c (top+bottom)/(top-bottom)
+ * - Z remap: @c -(far+near)/(far-near) and @c -2*far*near/(far-near)
+ * - homogeneous W row: @c -1 in @c m[2][3]
+ *
+ * @param left   Left frustum plane at the near plane.
+ * @param right  Right frustum plane at the near plane.
+ * @param bottom Bottom frustum plane at the near plane.
+ * @param top    Top frustum plane at the near plane.
+ * @param near   Positive near-plane distance (> 0).
+ * @param far    Positive far-plane distance (> near).
+ * @return Column-major 4x4 projection matrix.
+ */
+static inline Mat4 mat4_frustum(float left, float right, float bottom, float top, float near,
+                                float far) {
+    const float rl = right - left;
+    const float tb = top - bottom;
+    const float fn = far - near;
+    Mat4 m = {0};
+    m.m[0][0] = 2.0f * near / rl;
+    m.m[1][1] = 2.0f * near / tb;
+    m.m[2][0] = (right + left) / rl;
+    m.m[2][1] = (top + bottom) / tb;
+    m.m[2][2] = -(far + near) / fn;
+    m.m[2][3] = -1.0f;
+    m.m[3][2] = -(2.0f * far * near) / fn;
+    return m;
+}
+
+/**
+ * @brief Reversed-Z perspective projection (OpenGL clip space).
+ *
+ * Maps the near plane to NDC z = +1 and the far plane to z = 0, giving much
+ * higher depth precision for distant geometry with a floating-point depth
+ * buffer. Pair with a "greater than" depth test and clear the depth buffer
+ * to 0. It uses the same camera convention as mat4_perspective() (eye looks
+ * down -Z, positive near/far distances) but reverses the Z affine mapping:
+ * @c m[2][2] = near/(far-near), @c m[3][2] = far*near/(far-near), and
+ * @c m[2][3] = -1 so clip W is again @c -z_view.
+ *
+ * @param fov_radians Vertical field of view in radians.
+ * @param aspect      Viewport width / height.
+ * @param near        Positive near-plane distance (> 0).
+ * @param far         Positive far-plane distance (> near).
+ * @return Column-major reversed-Z perspective matrix.
+ */
+static inline Mat4 mat4_reverse_z_perspective(float fov_radians, float aspect, float near,
+                                              float far) {
+    const float f = 1.0f / tanf(fov_radians * 0.5f);
+    const float fn = far - near;
+    Mat4 m = {0};
+    m.m[0][0] = f / aspect;
+    m.m[1][1] = f;
+    m.m[2][2] = near / fn;
+    m.m[2][3] = -1.0f;
+    m.m[3][2] = far * near / fn;
+    return m;
+}
+
+/**
+ * @brief Reversed-Z orthographic projection (OpenGL clip space).
+ *
+ * Starts from mat4_ortho() for the X/Y bounds, then replaces the Z row so
+ * that view-space @c z = -near maps to NDC z = 1 and @c z = -far maps to
+ * NDC z = 0 (matching mat4_reverse_z_perspective()). This allows an entire
+ * pipeline to share a single reversed-Z depth convention and "greater"
+ * depth test for both perspective and orthographic passes.
+ *
+ * @param left   Left orthographic bound.
+ * @param right  Right orthographic bound.
+ * @param bottom Bottom orthographic bound.
+ * @param top    Top orthographic bound.
+ * @param near   Positive near-plane distance.
+ * @param far    Positive far-plane distance (> near).
+ * @return Column-major reversed-Z orthographic matrix.
+ */
+static inline Mat4 mat4_reverse_z_ortho(float left, float right, float bottom, float top,
+                                        float near, float far) {
+    Mat4 m = mat4_ortho(left, right, bottom, top, near, far);
+    m.m[2][2] = 1.0f / (far - near);
+    m.m[3][2] = far / (far - near);
     return m;
 }
 
@@ -667,6 +805,374 @@ static inline Mat4 mat4_scalar_mul(Mat4 a, float s) {
     return res;
 }
 
+/**
+ * @brief A 3x3 matrix with all elements set to zero.
+ *
+ * Uses value-initialization so both the 9 stored floats and any alignment
+ * padding are cleared. Unlike mat3_identity(), this is the additive zero of
+ * matrix addition and annihilates vectors under mat3_mul_vec3().
+ *
+ * @return Zero-initialized column-major Mat3.
+ */
+static inline Mat3 mat3_zero(void) { return (Mat3){0}; }
+
+/**
+ * @brief Builds a diagonal 3x3 matrix from three diagonal values.
+ *
+ * Starts from mat3_zero() and writes @p d.x, @p d.y, @p d.z into the
+ * column-major diagonal entries @c m[0][0], @c m[1][1], @c m[2][2]. All
+ * off-diagonal entries remain zero. Equivalent to constructing a per-axis
+ * scale/transform matrix.
+ *
+ * @param d Diagonal values (X, Y, Z).
+ * @return Diagonal Mat3.
+ */
+static inline Mat3 mat3_from_diag(Vec3 d) {
+    Mat3 r = mat3_zero();
+    r.m[0][0] = d.x;
+    r.m[1][1] = d.y;
+    r.m[2][2] = d.z;
+    return r;
+}
+
+/**
+ * @brief Sum of the main diagonal elements of a 3x3 matrix.
+ *
+ * Computes @c tr(m) = m[0][0] + m[1][1] + m[2][2]. The trace is invariant
+ * under similarity transforms and equals the sum of the eigenvalues; it is
+ * also used by rotation/quaternion extraction.
+ *
+ * @param m Matrix to inspect.
+ * @return Trace value.
+ */
+static inline float mat3_trace(Mat3 m) { return m.m[0][0] + m.m[1][1] + m.m[2][2]; }
+
+/**
+ * @brief Element-wise difference of two 3x3 matrices (@c a - b).
+ *
+ * Processes the 9 contiguous floats as two 4-lane SIMD subtracts (first
+ * 8 elements) plus a scalar tail for element 8. Column-major layout means
+ * the result remains directly usable by all other Mat3 operations.
+ *
+ * @param a Minuend matrix.
+ * @param b Subtrahend matrix.
+ * @return Element-wise @c a - b.
+ */
+static inline Mat3 mat3_sub(Mat3 a, Mat3 b) {
+    Mat3 result;
+    const float* pa = &a.m[0][0];
+    const float* pb = &b.m[0][0];
+    float* pr = &result.m[0][0];
+    simd_store(pr, simd_sub(simd_load(pa), simd_load(pb)));
+    simd_store(pr + 4, simd_sub(simd_load(pa + 4), simd_load(pb + 4)));
+    pr[8] = pa[8] - pb[8];
+    return result;
+}
+
+/**
+ * @brief Element-wise negation of a 3x3 matrix.
+ *
+ * Delegates to mat3_scalar_mul(m, -1.0f), which uses SIMD multiply for the
+ * first 8 values and a scalar tail. Useful for subtracting matrices as
+ * @c mat3_add(a, mat3_neg(b)).
+ *
+ * @param m Source matrix.
+ * @return Matrix with all elements negated.
+ */
+static inline Mat3 mat3_neg(Mat3 m) { return mat3_scalar_mul(m, -1.0f); }
+
+/**
+ * @brief Divides every element of a 3x3 matrix by a scalar.
+ *
+ * Guards against division by zero: if @c |s| < 1e-12 the function returns
+ * mat3_zero() instead of propagating NaN/Inf. Otherwise it multiplies by
+ * @c 1/s using mat3_scalar_mul().
+ *
+ * @param m Source matrix.
+ * @param s Scalar divisor.
+ * @return Scaled matrix, or the zero matrix for a near-zero divisor.
+ */
+static inline Mat3 mat3_scalar_div(Mat3 m, float s) {
+    if (fabsf(s) < 1e-12f) return mat3_zero();
+    return mat3_scalar_mul(m, 1.0f / s);
+}
+
+/**
+ * @brief Frobenius norm of a 3x3 matrix.
+ *
+ * Computes @f$ \|m\|_F = \sqrt{\sum_{i,j} m_{ij}^2} @f$ by summing the
+ * squares of the 9 contiguous matrix elements and taking one square root.
+ * Used for condition estimates, distance-to-identity checks, and deciding
+ * whether a matrix is approximately a rotation.
+ *
+ * @param m Input matrix.
+ * @return Non-negative Frobenius norm.
+ */
+static inline float mat3_frobenius(Mat3 m) {
+    const float* p = &m.m[0][0];
+    float sum = 0.0f;
+    for (int i = 0; i < 9; i++) sum += p[i] * p[i];
+    return sqrtf(sum);
+}
+
+/**
+ * @brief Extracts the upper-left 3x3 block of a 4x4 matrix.
+ *
+ * Copies columns 0..2 and rows 0..2, discarding the translation column and
+ * bottom homogeneous row. This is the standard way to obtain the linear
+ * (rotation/scale/shear) part of a model-view matrix for normal transforms,
+ * SVD, and quaternion extraction.
+ *
+ * @param m Source 4x4 matrix.
+ * @return 3x3 upper-left submatrix.
+ */
+static inline Mat3 mat3_from_mat4(Mat4 m) {
+    Mat3 r;
+    for (int c = 0; c < 3; c++) {
+        for (int row = 0; row < 3; row++) r.m[c][row] = m.m[c][row];
+    }
+    return r;
+}
+
+/**
+ * @brief Embeds a 3x3 linear transform into a homogeneous 4x4 matrix.
+ *
+ * Creates a mat4_identity() and copies the 3x3 block into its upper-left
+ * corner, leaving translation zero and the last row @c [0 0 0 1]. This
+ * lifts 2D/3D linear maps into the 4x4 pipeline without changing images of
+ * the origin.
+ *
+ * @param m Source Mat3.
+ * @return 4x4 matrix with @p m in the upper-left block.
+ */
+static inline Mat4 mat4_from_mat3(Mat3 m) {
+    Mat4 r = mat4_identity();
+    for (int c = 0; c < 3; c++) {
+        for (int row = 0; row < 3; row++) r.m[c][row] = m.m[c][row];
+    }
+    return r;
+}
+
+/**
+ * @brief 2D rotation matrix in homogeneous coordinates (Mat3).
+ *
+ * Builds the column-major matrix corresponding to
+ * @f$ \begin{bmatrix}\cos\theta&-\sin\theta&0\\\sin\theta&\cos\theta&0\\0&0&1\end{bmatrix} @f$.
+ * Rotating (1,0) by +pi/2 gives (0,1), matching vec2_rotate().
+ *
+ * @param angle Rotation angle in radians (counter-clockwise).
+ * @return Homogeneous 2D rotation matrix.
+ */
+static inline Mat3 mat3_rotate_2d(float angle) {
+    const float c = cosf(angle);
+    const float s = sinf(angle);
+    Mat3 r = mat3_identity();
+    r.m[0][0] = c;
+    r.m[0][1] = s;
+    r.m[1][0] = -s;
+    r.m[1][1] = c;
+    return r;
+}
+
+/**
+ * @brief 2D translation matrix in homogeneous coordinates (Mat3).
+ *
+ * Places @p t in the third column (@c m[2][0], @c m[2][1]) of the identity
+ * matrix. Used with mat3_transform_point_2d(), which applies the translation
+ * once via homogeneous multiplication.
+ *
+ * @param t Translation vector in pixels/world units.
+ * @return Homogeneous 2D translation matrix.
+ */
+static inline Mat3 mat3_translate_2d(Vec2 t) {
+    Mat3 r = mat3_identity();
+    r.m[2][0] = t.x;
+    r.m[2][1] = t.y;
+    return r;
+}
+
+/**
+ * @brief 2D scale matrix in homogeneous coordinates (Mat3).
+ *
+ * Sets the X and Y diagonal entries to @p s.x and @p s.y. Negative factors
+ * mirror around the corresponding axis; zero collapses geometry onto an axis
+ * (and makes the matrix singular).
+ *
+ * @param s Per-axis scale factors.
+ * @return Homogeneous 2D scale matrix.
+ */
+static inline Mat3 mat3_scale_2d(Vec2 s) {
+    Mat3 r = mat3_identity();
+    r.m[0][0] = s.x;
+    r.m[1][1] = s.y;
+    return r;
+}
+
+/**
+ * @brief 2D shear matrix in homogeneous coordinates (Mat3).
+ *
+ * Column-major transform equivalent to @c x' = x + shx*y and
+ * @c y' = shy*x + y. @c shx introduces horizontal shear from Y; @c shy
+ * introduces vertical shear from X. Composition with scale/rotation gives
+ * general 2D affine transforms.
+ *
+ * @param shx Horizontal shear coefficient.
+ * @param shy Vertical shear coefficient.
+ * @return Homogeneous 2D shear matrix.
+ */
+static inline Mat3 mat3_shear_2d(float shx, float shy) {
+    Mat3 r = mat3_identity();
+    r.m[1][0] = shx;
+    r.m[0][1] = shy;
+    return r;
+}
+
+/**
+ * @brief Transforms a 2D point by a Mat3 with perspective divide.
+ *
+ * Computes the full homogeneous product
+ * @c x' = m00*x + m01*y + m02, @c y' = m10*x + m11*y + m12,
+ * @c w' = m20*x + m21*y + m22 (all in row notation), then divides by
+ * @c w'. For pure affine transforms @c w' is 1 and the divide is exact.
+ * If @c|w'| < 1e-12 (point at infinity or degenerate perspective matrix)
+ * the function returns (0, 0) to avoid NaN/Inf.
+ *
+ * @param m Column-major Mat3 transform (affine or projective).
+ * @param p 2D point.
+ * @return Transformed 2D point.
+ */
+static inline Vec2 mat3_transform_point_2d(Mat3 m, Vec2 p) {
+    const float x = (m.m[0][0] * p.x) + (m.m[1][0] * p.y) + m.m[2][0];
+    const float y = (m.m[0][1] * p.x) + (m.m[1][1] * p.y) + m.m[2][1];
+    const float w = (m.m[0][2] * p.x) + (m.m[1][2] * p.y) + m.m[2][2];
+    if (fabsf(w) < 1e-12f) return (Vec2){0.0f, 0.0f};
+    const float inv_w = 1.0f / w;
+    return (Vec2){x * inv_w, y * inv_w};
+}
+
+/**
+ * @brief Transforms a 2D direction by a Mat3 (ignores translation and divide).
+ *
+ * Uses only the upper-left 2x2 linear part:
+ * @c d' = (m00*dx + m01*dy, m10*dx + m11*dy). Translation is intentionally
+ * ignored because directions are free vectors; the optional perspective row
+ * is also ignored. Use this for tangents, velocities, and normals after
+ * building the appropriate 2x2 inverse-transpose.
+ *
+ * @param m Column-major Mat3 transform.
+ * @param d 2D direction vector.
+ * @return Linear-transformed direction (not renormalized).
+ */
+static inline Vec2 mat3_transform_direction_2d(Mat3 m, Vec2 d) {
+    return (Vec2){
+        (m.m[0][0] * d.x) + (m.m[1][0] * d.y),
+        (m.m[0][1] * d.x) + (m.m[1][1] * d.y),
+    };
+}
+
+/**
+ * @brief 3D rotation matrix from an axis and angle (Rodrigues' formula).
+ *
+ * Normalizes @p axis and evaluates
+ * @f$ R = I\cos\theta + [a]_\times\sin\theta + aa^T(1-\cos\theta) @f$
+ * with the resulting 9 coefficients written directly into the column-major
+ * Mat3. A zero/degenerate axis (length squared < 1e-12) returns the
+ * identity. Positive angles follow the right-hand rule; mat3_from_quat() and
+ * mat3_rotate_axis() produce the same convention.
+ *
+ * @param axis  Rotation axis (normalized internally; zero axis -> identity).
+ * @param angle Rotation angle in radians (right-hand rule).
+ * @return Proper orthonormal rotation matrix.
+ */
+static inline Mat3 mat3_from_axis_angle(Vec3 axis, float angle) {
+    SimdVec3 a = vec3_load(axis);
+    const float len_sq = vec3_length_sq(a);
+    if (len_sq < 1e-12f) return mat3_identity();
+    a = vec3_mul(a, 1.0f / sqrtf(len_sq));
+    const float x = a.x;
+    const float y = a.y;
+    const float z = a.z;
+    const float c = cosf(angle);
+    const float s = sinf(angle);
+    const float t = 1.0f - c;
+
+    Mat3 r = mat3_identity();
+    r.m[0][0] = (t * x * x) + c;
+    r.m[1][0] = (t * x * y) - (s * z);
+    r.m[2][0] = (t * x * z) + (s * y);
+    r.m[0][1] = (t * x * y) + (s * z);
+    r.m[1][1] = (t * y * y) + c;
+    r.m[2][1] = (t * y * z) - (s * x);
+    r.m[0][2] = (t * x * z) - (s * y);
+    r.m[1][2] = (t * y * z) + (s * x);
+    r.m[2][2] = (t * z * z) + c;
+    return r;
+}
+
+/**
+ * @brief Alias for mat3_from_axis_angle().
+ *
+ * @param axis  Rotation axis (normalized internally).
+ * @param angle Rotation angle in radians.
+ * @return Rotation matrix.
+ */
+static inline Mat3 mat3_rotate_axis(Vec3 axis, float angle) {
+    return mat3_from_axis_angle(axis, angle);
+}
+
+/**
+ * @brief A 4x4 matrix with all elements set to zero.
+ *
+ * Value-initializes all 16 column-major floats, including the homogeneous
+ * row, so the result is the additive zero of matrix addition. Useful as an
+ * accumulator before filling columns manually.
+ *
+ * @return Zero-initialized Mat4.
+ */
+static inline Mat4 mat4_zero(void) { return (Mat4){0}; }
+
+/**
+ * @brief Sum of the main diagonal elements of a 4x4 matrix.
+ *
+ * Computes @c tr(m) = m00 + m11 + m22 + m33. For a TRS/model matrix the
+ * trace helps estimate rotation angle and detect reflections; for affine
+ * matrices it equals the sum of the linear part's diagonal plus 1.
+ *
+ * @param m Matrix to inspect.
+ * @return Trace value.
+ */
+static inline float mat4_trace(Mat4 m) { return m.m[0][0] + m.m[1][1] + m.m[2][2] + m.m[3][3]; }
+
+/**
+ * @brief Element-wise negation of a 4x4 matrix.
+ *
+ * Uses mat4_scalar_mul(m, -1.0f) (SIMD across all four columns). Useful for
+ * subtraction implemented as addition with a negated matrix.
+ *
+ * @param m Source matrix.
+ * @return Matrix with all 16 elements negated.
+ */
+static inline Mat4 mat4_neg(Mat4 m) { return mat4_scalar_mul(m, -1.0f); }
+
+/**
+ * @brief Builds a diagonal 4x4 matrix from a Vec4 diagonal.
+ *
+ * Starts from mat4_identity() and writes the four diagonal entries. This is
+ * useful for general homogeneous scale (including W scale in clip-space
+ * stylized effects), covariance matrices, and Jacobi test matrices.
+ *
+ * @param d Diagonal values (X, Y, Z, W).
+ * @return Diagonal Mat4.
+ */
+static inline Mat4 mat4_from_diag(Vec4 d) {
+    Mat4 r = mat4_identity();
+    r.m[0][0] = d.x;
+    r.m[1][1] = d.y;
+    r.m[2][2] = d.z;
+    r.m[3][3] = d.w;
+    return r;
+}
+
 /* ==================================================
    Graphics Extensions: Mat3 utilities
    ================================================== */
@@ -691,16 +1197,22 @@ static inline Mat3 mat3_transpose(Mat3 m) {
  *         (|det| < 1e-8), matching mat4_inverse()'s fallback behavior.
  */
 static inline Mat3 mat3_inverse(Mat3 m) {
-    float m00 = m.m[0][0], m01 = m.m[1][0], m02 = m.m[2][0];
-    float m10 = m.m[0][1], m11 = m.m[1][1], m12 = m.m[2][1];
-    float m20 = m.m[0][2], m21 = m.m[1][2], m22 = m.m[2][2];
+    float m00 = m.m[0][0];
+    float m01 = m.m[1][0];
+    float m02 = m.m[2][0];
+    float m10 = m.m[0][1];
+    float m11 = m.m[1][1];
+    float m12 = m.m[2][1];
+    float m20 = m.m[0][2];
+    float m21 = m.m[1][2];
+    float m22 = m.m[2][2];
 
     // Cofactors of the first column and row pieces (adjugate columns)
-    float c00 = m11 * m22 - m12 * m21;
-    float c01 = m02 * m21 - m01 * m22;
-    float c02 = m01 * m12 - m02 * m11;
+    float c00 = (m11 * m22) - (m12 * m21);
+    float c01 = (m02 * m21) - (m01 * m22);
+    float c02 = (m01 * m12) - (m02 * m11);
 
-    float det = m00 * c00 + m10 * c01 + m20 * c02;
+    float det = (m00 * c00) + (m10 * c01) + (m20 * c02);
     if (fabsf(det) < 1e-8f) {
         return mat3_identity();
     }
@@ -712,13 +1224,13 @@ static inline Mat3 mat3_inverse(Mat3 m) {
     inv.m[1][0] = c01 * inv_det;
     inv.m[2][0] = c02 * inv_det;
 
-    inv.m[0][1] = (m12 * m20 - m10 * m22) * inv_det;
-    inv.m[1][1] = (m00 * m22 - m02 * m20) * inv_det;
-    inv.m[2][1] = (m02 * m10 - m00 * m12) * inv_det;
+    inv.m[0][1] = ((m12 * m20) - (m10 * m22)) * inv_det;
+    inv.m[1][1] = ((m00 * m22) - (m02 * m20)) * inv_det;
+    inv.m[2][1] = ((m02 * m10) - (m00 * m12)) * inv_det;
 
-    inv.m[0][2] = (m10 * m21 - m11 * m20) * inv_det;
-    inv.m[1][2] = (m01 * m20 - m00 * m21) * inv_det;
-    inv.m[2][2] = (m00 * m11 - m01 * m10) * inv_det;
+    inv.m[0][2] = ((m10 * m21) - (m11 * m20)) * inv_det;
+    inv.m[1][2] = ((m01 * m20) - (m00 * m21)) * inv_det;
+    inv.m[2][2] = ((m00 * m11) - (m01 * m10)) * inv_det;
     return inv;
 }
 
@@ -782,7 +1294,9 @@ static inline Vec3 mat4_transform_direction(Mat4 m, Vec3 d) {
  * is specified directly in window pixels.
  */
 static inline Mat4 mat4_ortho_2d(float width, float height) {
-    return mat4_ortho(0.0f, width, 0.0f, height, -1.0f, 1.0f);
+    const float right = width;
+    const float top = height;
+    return mat4_ortho(0.0f, right, 0.0f, top, -1.0f, 1.0f);
 }
 
 /**
@@ -820,8 +1334,8 @@ static inline Mat4 mat4_infinite_perspective(float fov_radians, float aspect, fl
  * @return Vec3 NDC position (z copied from input).
  */
 static inline Vec3 screen_to_ndc(float sx, float sy, float z, float width, float height) {
-    float x = 2.0f * sx / width - 1.0f;
-    float y = 1.0f - 2.0f * sy / height;
+    float x = (2.0f * sx / width) - 1.0f;
+    float y = 1.0f - (2.0f * sy / height);
     return (Vec3){x, y, z};
 }
 
@@ -871,7 +1385,9 @@ typedef struct ALIGN(16) Quat {
 } Quat;
 
 /** @brief Identity rotation (no rotation). */
-static inline Quat quat_identity(void) { return (Quat){.x = 0.0f, .y = 0.0f, .z = 0.0f, .w = 1.0f}; }
+static inline Quat quat_identity(void) {
+    return (Quat){.x = 0.0f, .y = 0.0f, .z = 0.0f, .w = 1.0f};
+}
 
 /**
  * @brief Creates a rotation quaternion around an arbitrary axis.
@@ -898,20 +1414,25 @@ static inline Quat quat_from_axis_angle(Vec3 axis, float angle) {
  * @param yaw   Rotation about Z.
  */
 static inline Quat quat_from_euler(float roll, float pitch, float yaw) {
-    float cr = cosf(roll * 0.5f), sr = sinf(roll * 0.5f);
-    float cp = cosf(pitch * 0.5f), sp = sinf(pitch * 0.5f);
-    float cy = cosf(yaw * 0.5f), sy = sinf(yaw * 0.5f);
+    float cr = cosf(roll * 0.5f);
+    float sr = sinf(roll * 0.5f);
+    float cp = cosf(pitch * 0.5f);
+    float sp = sinf(pitch * 0.5f);
+    float cy = cosf(yaw * 0.5f);
+    float sy = sinf(yaw * 0.5f);
 
     return (Quat){
-        .x = sr * cp * cy - cr * sp * sy,
-        .y = cr * sp * cy + sr * cp * sy,
-        .z = cr * cp * sy - sr * sp * cy,
-        .w = cr * cp * cy + sr * sp * sy,
+        .x = (sr * cp * cy) - (cr * sp * sy),
+        .y = (cr * sp * cy) + (sr * cp * sy),
+        .z = (cr * cp * sy) - (sr * sp * cy),
+        .w = (cr * cp * cy) + (sr * sp * sy),
     };
 }
 
 /** @brief Component-wise dot product (cosine of half the relative angle for units). */
-static inline float quat_dot(Quat a, Quat b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+static inline float quat_dot(Quat a, Quat b) {
+    return (a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w);
+}
 
 /** @brief Squared length of the quaternion. */
 static inline float quat_length_sq(Quat q) { return quat_dot(q, q); }
@@ -935,7 +1456,22 @@ static inline Quat quat_normalize(Quat q) {
 }
 
 /** @brief Conjugate (inverse for unit quaternions): negates the imaginary part. */
-static inline Quat quat_conjugate(Quat q) { return (Quat){.x = -q.x, .y = -q.y, .z = -q.z, .w = q.w}; }
+static inline Quat quat_conjugate(Quat q) {
+    return (Quat){.x = -q.x, .y = -q.y, .z = -q.z, .w = q.w};
+}
+
+/**
+ * @brief Negates all four quaternion components.
+ *
+ * For unit quaternions @c q and @c -q represent the exact same 3D rotation
+ * (double cover), which makes this useful for canonicalizing hemisphere
+ * signs before interpolation or dot-product comparisons. For non-unit
+ * quaternions it simply returns the additive/multiplicative negation.
+ *
+ * @param q Input quaternion.
+ * @return Negated quaternion.
+ */
+static inline Quat quat_neg(Quat q) { return (Quat){.x = -q.x, .y = -q.y, .z = -q.z, .w = -q.w}; }
 
 /**
  * @brief Hamilton product of two quaternions.
@@ -944,10 +1480,10 @@ static inline Quat quat_conjugate(Quat q) { return (Quat){.x = -q.x, .y = -q.y, 
  */
 static inline Quat quat_mul(Quat a, Quat b) {
     return (Quat){
-        .x = a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
-        .y = a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
-        .z = a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
-        .w = a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+        .x = (a.w * b.x) + (a.x * b.w) + (a.y * b.z) - (a.z * b.y),
+        .y = (a.w * b.y) - (a.x * b.z) + (a.y * b.w) + (a.z * b.x),
+        .z = (a.w * b.z) + (a.x * b.y) - (a.y * b.x) + (a.z * b.w),
+        .w = (a.w * b.w) - (a.x * b.x) - (a.y * b.y) - (a.z * b.z),
     };
 }
 
@@ -978,10 +1514,10 @@ static inline Quat quat_nlerp(Quat a, Quat b, float t) {
         b = (Quat){.x = -b.x, .y = -b.y, .z = -b.z, .w = -b.w};
     }
     Quat r = (Quat){
-        .x = a.x + (b.x - a.x) * t,
-        .y = a.y + (b.y - a.y) * t,
-        .z = a.z + (b.z - a.z) * t,
-        .w = a.w + (b.w - a.w) * t,
+        .x = a.x + ((b.x - a.x) * t),
+        .y = a.y + ((b.y - a.y) * t),
+        .z = a.z + ((b.z - a.z) * t),
+        .w = a.w + ((b.w - a.w) * t),
     };
     return quat_normalize(r);
 }
@@ -1001,7 +1537,8 @@ static inline Quat quat_slerp(Quat a, Quat b, float t) {
         b = (Quat){.x = -b.x, .y = -b.y, .z = -b.z, .w = -b.w};
     }
 
-    float k0, k1;
+    float k0;
+    float k1;
     if (dot > 0.9995f) {
         // Nearly identical: linear blend avoids division by tiny sin(theta).
         k0 = 1.0f - t;
@@ -1014,10 +1551,10 @@ static inline Quat quat_slerp(Quat a, Quat b, float t) {
     }
 
     return quat_normalize((Quat){
-        .x = a.x * k0 + b.x * k1,
-        .y = a.y * k0 + b.y * k1,
-        .z = a.z * k0 + b.z * k1,
-        .w = a.w * k0 + b.w * k1,
+        .x = (a.x * k0) + (b.x * k1),
+        .y = (a.y * k0) + (b.y * k1),
+        .z = (a.z * k0) + (b.z * k1),
+        .w = (a.w * k0) + (b.w * k1),
     });
 }
 
@@ -1025,23 +1562,29 @@ static inline Quat quat_slerp(Quat a, Quat b, float t) {
  * @brief Converts a unit rotation quaternion to a 4x4 rotation matrix.
  */
 static inline Mat4 mat4_from_quat(Quat q) {
-    float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
-    float xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
-    float wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
+    float xx = q.x * q.x;
+    float yy = q.y * q.y;
+    float zz = q.z * q.z;
+    float xy = q.x * q.y;
+    float xz = q.x * q.z;
+    float yz = q.y * q.z;
+    float wx = q.w * q.x;
+    float wy = q.w * q.y;
+    float wz = q.w * q.z;
 
     Mat4 m = mat4_identity();
     // Column-major: m[col][row]
-    m.m[0][0] = 1.0f - 2.0f * (yy + zz);
+    m.m[0][0] = 1.0f - (2.0f * (yy + zz));
     m.m[0][1] = 2.0f * (xy + wz);
     m.m[0][2] = 2.0f * (xz - wy);
 
     m.m[1][0] = 2.0f * (xy - wz);
-    m.m[1][1] = 1.0f - 2.0f * (xx + zz);
+    m.m[1][1] = 1.0f - (2.0f * (xx + zz));
     m.m[1][2] = 2.0f * (yz + wx);
 
     m.m[2][0] = 2.0f * (xz + wy);
     m.m[2][1] = 2.0f * (yz - wx);
-    m.m[2][2] = 1.0f - 2.0f * (xx + yy);
+    m.m[2][2] = 1.0f - (2.0f * (xx + yy));
     return m;
 }
 
@@ -1113,28 +1656,356 @@ static inline Quat quat_from_mat4(Mat4 m) {
  * @param scale       Non-uniform scale factors.
  */
 static inline Mat4 mat4_compose(Vec3 translation, Quat rotation, Vec3 scale) {
-    float xx = rotation.x * rotation.x, yy = rotation.y * rotation.y, zz = rotation.z * rotation.z;
-    float xy = rotation.x * rotation.y, xz = rotation.x * rotation.z, yz = rotation.y * rotation.z;
-    float wx = rotation.w * rotation.x, wy = rotation.w * rotation.y, wz = rotation.w * rotation.z;
+    float xx = rotation.x * rotation.x;
+    float yy = rotation.y * rotation.y;
+    float zz = rotation.z * rotation.z;
+    float xy = rotation.x * rotation.y;
+    float xz = rotation.x * rotation.z;
+    float yz = rotation.y * rotation.z;
+    float wx = rotation.w * rotation.x;
+    float wy = rotation.w * rotation.y;
+    float wz = rotation.w * rotation.z;
 
     Mat4 m = mat4_identity();
     // Scaled rotation basis vectors as columns.
-    m.m[0][0] = (1.0f - 2.0f * (yy + zz)) * scale.x;
+    m.m[0][0] = (1.0f - (2.0f * (yy + zz))) * scale.x;
     m.m[0][1] = (2.0f * (xy + wz)) * scale.x;
     m.m[0][2] = (2.0f * (xz - wy)) * scale.x;
 
     m.m[1][0] = (2.0f * (xy - wz)) * scale.y;
-    m.m[1][1] = (1.0f - 2.0f * (xx + zz)) * scale.y;
+    m.m[1][1] = (1.0f - (2.0f * (xx + zz))) * scale.y;
     m.m[1][2] = (2.0f * (yz + wx)) * scale.y;
 
     m.m[2][0] = (2.0f * (xz + wy)) * scale.z;
     m.m[2][1] = (2.0f * (yz - wx)) * scale.z;
-    m.m[2][2] = (1.0f - 2.0f * (xx + yy)) * scale.z;
+    m.m[2][2] = (1.0f - (2.0f * (xx + yy))) * scale.z;
 
     m.m[3][0] = translation.x;
     m.m[3][1] = translation.y;
     m.m[3][2] = translation.z;
     return m;
+}
+
+/* ==================================================
+   Extended Matrix & Quaternion Utilities
+   ================================================== */
+
+/**
+ * @brief Fast inverse of a rigid transform (pure rotation + translation).
+ *
+ * Assumes @p m is @c T*R with an orthonormal upper-left 3x3 @c R and
+ * translation @c t in column 3 (no scale/shear). The inverse of @c T*R is
+ * @c R^T*T(-t), i.e. the upper-left block is simply transposed and the new
+ * translation is @c -R^T*t. This computes both in O(9) operations instead of
+ * a full 4x4 cofactor inverse and is more numerically stable.
+ *
+ * The transpose is written directly with @c r.m[col][row] = m.m[row][col]
+ * (column-major swap), then each inverse translation component is the
+ * negated dot product of the corresponding @c R^T row with @c t.
+ *
+ * @param m Rigid transform (rotation + translation only).
+ * @return Inverse rigid transform.
+ * @warning Scale or shear in the upper-left 3x3 violates the assumption and
+ *          yields an incorrect inverse; use mat4_inverse_affine() or
+ *          mat4_inverse() instead.
+ */
+static inline Mat4 mat4_inverse_rigid(Mat4 m) {
+    Mat4 r = mat4_identity();
+    for (int row = 0; row < 3; row++) {
+        for (int col = 0; col < 3; col++) {
+            r.m[col][row] = m.m[row][col];
+        }
+    }
+    const Vec3 t = {m.m[3][0], m.m[3][1], m.m[3][2]};
+    r.m[3][0] = -((r.m[0][0] * t.x) + (r.m[1][0] * t.y) + (r.m[2][0] * t.z));
+    r.m[3][1] = -((r.m[0][1] * t.x) + (r.m[1][1] * t.y) + (r.m[2][1] * t.z));
+    r.m[3][2] = -((r.m[0][2] * t.x) + (r.m[1][2] * t.y) + (r.m[2][2] * t.z));
+    return r;
+}
+
+/**
+ * @brief Inverse of an affine transform (last row must be [0, 0, 0, 1]).
+ *
+ * Exploits the block structure of
+ * @f$ M=\begin{bmatrix}A&t\\0&1\end{bmatrix} @f$, whose inverse is
+ * @f$ M^{-1}=\begin{bmatrix}A^{-1}&-A^{-1}t\\0&1\end{bmatrix} @f$.
+ * The upper-left 3x3 @c A is extracted with mat3_from_mat4() and inverted via
+ * the closed-form adjugate in mat3_inverse(); the translation is negated
+ * after multiplication by @c A^{-1}. This is much faster and more stable
+ * than a general 4x4 cofactor inversion for model/view matrices.
+ *
+ * If @c A is singular (|det| < 1e-8), mat3_inverse() returns identity and
+ * this function likewise returns the identity matrix. The bottom row is
+ * not inspected and is assumed to be @c [0,0,0,1].
+ *
+ * @param m Affine transform (translation + linear 3x3 part).
+ * @return Inverse affine transform (identity if singular).
+ */
+static inline Mat4 mat4_inverse_affine(Mat4 m) {
+    const Mat3 upper = mat3_from_mat4(m);
+    const Mat3 inv_upper = mat3_inverse(upper);
+    const Vec3 t = {m.m[3][0], m.m[3][1], m.m[3][2]};
+    const Vec3 inv_t = mat3_mul_vec3(inv_upper, t);
+    Mat4 r = mat4_identity();
+    for (int c = 0; c < 3; c++) {
+        for (int row = 0; row < 3; row++) r.m[c][row] = inv_upper.m[c][row];
+    }
+    r.m[3][0] = -inv_t.x;
+    r.m[3][1] = -inv_t.y;
+    r.m[3][2] = -inv_t.z;
+    return r;
+}
+
+/**
+ * @brief Extracts the upper-left 3x3 rotation block as a quaternion.
+ *
+ * Embeds @p m into an identity 4x4 matrix (mat4_from_mat3()) and forwards to
+ * quat_from_mat4(), which uses Shepperd's largest-pivot algorithm for
+ * numerical stability. The 3x3 block must be a pure rotation; decompose
+ * scaled matrices with mat4_decompose() first.
+ *
+ * @param m Rotation matrix (3x3).
+ * @return Unit rotation quaternion.
+ */
+static inline Quat quat_from_mat3(Mat3 m) { return quat_from_mat4(mat4_from_mat3(m)); }
+
+/**
+ * @brief Extracts Euler angles matching quat_from_euler()'s ZYX convention.
+ *
+ * Reconstructs the rotation matrix entries from the normalized quaternion,
+ * then extracts roll (X), pitch (Y), and yaw (Z) for the intrinsic order
+ * @c Rz(yaw) * Ry(pitch) * Rx(roll):
+ * - @c pitch = asin(clamp(-R20, -1, 1))
+ * - @c roll  = atan2(R21, R22)
+ * - @c yaw   = atan2(R10, R00)
+ *
+ * At gimbal lock (pitch = +/- pi/2, detected via @c cos(pitch) ~ 0) the roll
+ * is fixed to zero and the remaining rotation is folded into
+ * @c yaw = atan2(-R01, R11), so the returned angles still reconstruct the
+ * same orientation.
+ *
+ * All angles are in radians. Any output pointer may be NULL if that angle
+ * is not needed. The input quaternion is normalized internally.
+ *
+ * @param q         Rotation quaternion.
+ * @param out_roll  Optional output: rotation about X (radians).
+ * @param out_pitch Optional output: rotation about Y (radians).
+ * @param out_yaw   Optional output: rotation about Z (radians).
+ */
+static inline void quat_to_euler(Quat q, float* out_roll, float* out_pitch, float* out_yaw) {
+    q = quat_normalize(q);
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yz = q.y * q.z;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+
+    const float r00 = 1.0f - (2.0f * (yy + zz));
+    const float r01 = 2.0f * (xy - wz);
+    const float r10 = 2.0f * (xy + wz);
+    const float r11 = 1.0f - (2.0f * (xx + zz));
+    const float r20 = 2.0f * (xz - wy);
+    const float r21 = 2.0f * (yz + wx);
+    const float r22 = 1.0f - (2.0f * (xx + yy));
+
+    float sp = -r20;
+    if (sp > 1.0f) sp = 1.0f;
+    if (sp < -1.0f) sp = -1.0f;
+    const float pitch = asinf(sp);
+    const float cp = cosf(pitch);
+
+    float roll;
+    float yaw;
+    if (cp > 1e-5f || cp < -1e-5f) {
+        roll = atan2f(r21, r22);
+        yaw = atan2f(r10, r00);
+    } else {
+        roll = 0.0f;
+        yaw = atan2f(-r01, r11);
+    }
+    if (out_roll) *out_roll = roll;
+    if (out_pitch) *out_pitch = pitch;
+    if (out_yaw) *out_yaw = yaw;
+}
+
+/**
+ * @brief Extracts rotation axis and angle from a quaternion.
+ *
+ * Normalizes @p q, computes the total rotation angle
+ * @f$ \theta = 2\arccos(\mathrm{clamp}(w,-1,1)) @f$ and reconstructs the unit
+ * axis from the vector part divided by @c sqrt(1-w^2). If that denominator
+ * is near zero (identity or 180-degree numerical edge), the axis defaults to
+ * (1, 0, 0) so the output is always a valid unit vector.
+ *
+ * Either output pointer may be NULL. For the identity rotation the angle is
+ * 0 and the axis defaults to (1, 0, 0).
+ *
+ * @param q         Input rotation quaternion (normalized internally).
+ * @param out_axis  Optional output: unit rotation axis.
+ * @param out_angle Optional output: rotation angle in radians [0, 2*pi].
+ */
+static inline void quat_to_axis_angle(Quat q, Vec3* out_axis, float* out_angle) {
+    q = quat_normalize(q);
+    const float clamped_w = fminf(1.0f, fmaxf(-1.0f, q.w));
+    float angle = 2.0f * acosf(clamped_w);
+    float s = sqrtf(fmaxf(0.0f, 1.0f - (q.w * q.w)));
+    if (out_angle) *out_angle = angle;
+    if (out_axis) {
+        if (s < 1e-6f) {
+            *out_axis = (Vec3){1.0f, 0.0f, 0.0f};
+        } else {
+            *out_axis = (Vec3){q.x / s, q.y / s, q.z / s};
+        }
+    }
+}
+
+/**
+ * @brief Shortest angular distance between two rotations, in radians.
+ *
+ * Normalizes both quaternions and computes
+ * @f$ 2\arccos(|\langle a,b\rangle|) @f$. The absolute dot product folds the
+ * double-cover symmetry (@c q and @c -q are the same rotation), so the
+ * result is always in [0, pi] and represents the shortest relative rotation.
+ *
+ * @param a First rotation.
+ * @param b Second rotation.
+ * @return Angular distance in radians [0, pi].
+ */
+static inline float quat_angle_between(Quat a, Quat b) {
+    float d = fabsf(quat_dot(quat_normalize(a), quat_normalize(b)));
+    if (d > 1.0f) d = 1.0f;
+    return 2.0f * acosf(d);
+}
+
+/**
+ * @brief General quaternion inverse: conjugate divided by squared length.
+ *
+ * Computes @f$ q^{-1} = \bar{q} / \|q\|^2 @f$, which satisfies
+ * @c q * q^{-1} = 1 for arbitrary (not necessarily unit) quaternions. For
+ * unit rotations this reduces to the conjugate. A zero/near-zero quaternion
+ * (squared length < 1e-12) returns quat_identity() to avoid division by zero.
+ *
+ * @param q Input quaternion.
+ * @return Multiplicative inverse, or identity for a degenerate input.
+ */
+static inline Quat quat_inverse(Quat q) {
+    const float len_sq = quat_length_sq(q);
+    if (len_sq < 1e-12f) return quat_identity();
+    const float inv = 1.0f / len_sq;
+    return (Quat){.x = -q.x * inv, .y = -q.y * inv, .z = -q.z * inv, .w = q.w * inv};
+}
+
+/**
+ * @brief Shortest-arc rotation taking direction @p from to direction @p to.
+ *
+ * Normalizes both vectors, then builds the rotation whose axis is
+ * @c from x to and whose angle is @c acos(from . to). Special cases:
+ * - Either vector is near zero: returns the identity quaternion.
+ * - Vectors are essentially equal (dot > 0.999999): returns identity.
+ * - Vectors are essentially opposite (dot < -0.999999): the axis is
+ *   ambiguous, so an arbitrary perpendicular axis from vec3_perpendicular()
+ *   is used with a pi rotation, which maps @p from onto @p to exactly.
+ *
+ * @param from Source direction (normalized internally).
+ * @param to   Target direction (normalized internally).
+ * @return Unit quaternion rotating @p from onto @p to along the shortest arc.
+ */
+static inline Quat quat_from_two_vectors(Vec3 from, Vec3 to) {
+    SimdVec3 a = vec3_load(from);
+    SimdVec3 b = vec3_load(to);
+    const float la = vec3_length_sq(a);
+    const float lb = vec3_length_sq(b);
+    if (la < 1e-12f || lb < 1e-12f) return quat_identity();
+    a = vec3_mul(a, 1.0f / sqrtf(la));
+    b = vec3_mul(b, 1.0f / sqrtf(lb));
+    const float dot = vec3_dot(a, b);
+    if (dot > 0.999999f) return quat_identity();
+    if (dot < -0.999999f) {
+        const SimdVec3 axis = vec3_perpendicular(a);
+        return quat_from_axis_angle(vec3_store(axis), SOLIDC_PI);
+    }
+    const SimdVec3 axis = vec3_cross(a, b);
+    const float clamped_dot = fminf(1.0f, fmaxf(-1.0f, dot));
+    const float angle = acosf(clamped_dot);
+    return quat_from_axis_angle(vec3_store(axis), angle);
+}
+
+/**
+ * @brief True when all four quaternion components are finite.
+ *
+ * Checks each component against NaN/+/-Inf. Useful for guarding
+ * normalization, slerp, and physics integration steps.
+ *
+ * @param q Quaternion to validate.
+ * @return true if x, y, z, and w are all finite.
+ */
+static inline bool quat_is_finite(Quat q) {
+    return isfinite(q.x) && isfinite(q.y) && isfinite(q.z) && isfinite(q.w);
+}
+
+/**
+ * @brief Tests whether a quaternion has unit length within a tolerance.
+ *
+ * Compares @c ||q||^2 (computed by quat_length_sq()) against 1.0 using an
+ * absolute tolerance. Because squared length is checked, the effective
+ * length tolerance is roughly @c tolerance/2 near unit length.
+ *
+ * @param q         Quaternion to test.
+ * @param tolerance Maximum allowed deviation of squared length from 1.
+ * @return true if @c | |q|^2 - 1 | <= tolerance.
+ */
+static inline bool quat_is_unit(Quat q, float tolerance) {
+    return fabsf(quat_length_sq(q) - 1.0f) <= tolerance;
+}
+
+/**
+ * @brief Exponential of an arbitrary quaternion.
+ *
+ * Splits @c q = (v, w) into vector and scalar parts and evaluates the
+ * closed-form quaternion exponential
+ * @f$ \exp(q) = e^w\left(\cos|v| + \frac{v}{|v|}\sin|v|\right) @f$.
+ * For purely imaginary inputs @c (axis*theta, 0) this yields a unit
+ * rotation quaternion with angle @c 2*theta around @c axis, which is the
+ * building block of quaternion log/exp interpolation and continuous-time
+ * rotation integration. If @c |v| < 1e-8 the sinc limit is used, returning
+ * @c (0,0,0,e^w).
+ *
+ * @param q Quaternion exponent @c (v, w).
+ * @return Quaternion exponential.
+ */
+static inline Quat quat_exp(Quat q) {
+    const float vlen = sqrtf((q.x * q.x) + (q.y * q.y) + (q.z * q.z));
+    const float ew = expf(q.w);
+    if (vlen < 1e-8f) return (Quat){.x = 0.0f, .y = 0.0f, .z = 0.0f, .w = ew};
+    const float s = ew * sinf(vlen) / vlen;
+    return (Quat){.x = q.x * s, .y = q.y * s, .z = q.z * s, .w = ew * cosf(vlen)};
+}
+
+/**
+ * @brief Principal logarithm of a non-zero quaternion.
+ *
+ * For @c q = (v, w) computes @c log(q) = (axis*theta, ln|q|) where
+ * @c theta = atan2(|v|, w) is the vector-part angle and @c axis = v/|v|.
+ * This is the principal branch with @c theta in [0, pi]; for unit rotations
+ * @c exp(quat_log(q)) reconstructs @p q on that branch, making it useful for
+ * rotation averaging, angular velocity extraction, and spline interpolation.
+ * A zero/near-zero quaternion returns (0,0,0,0), and a very small vector part
+ * uses the limiting ratio @c theta/|v| near 1 to avoid 0/0.
+ *
+ * @param q Non-zero quaternion.
+ * @return Quaternion logarithm.
+ */
+static inline Quat quat_log(Quat q) {
+    const float len = quat_length(q);
+    if (len < 1e-12f) return (Quat){.x = 0.0f, .y = 0.0f, .z = 0.0f, .w = 0.0f};
+    const float vlen = sqrtf((q.x * q.x) + (q.y * q.y) + (q.z * q.z));
+    const float theta = atan2f(vlen, q.w);
+    const float s = (vlen > 1e-8f) ? theta / vlen : 1.0f;
+    return (Quat){.x = q.x * s, .y = q.y * s, .z = q.z * s, .w = logf(len)};
 }
 
 #ifdef __cplusplus
