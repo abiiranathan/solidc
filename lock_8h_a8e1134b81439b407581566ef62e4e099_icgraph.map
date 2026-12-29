@@ -1,0 +1,80 @@
+<map id="lock_release" name="lock_release">
+<area shape="rect" id="Node000001" title=" " alt="" coords="639,743,743,770"/>
+<area shape="poly" id="edge31_Node000001_Node000001" title=" " alt="" coords="722,728,712,724,691,721,671,723,661,728,658,733,663,742,658,742,653,734,657,724,670,718,691,716,714,719,727,727"/>
+<area shape="rect" id="Node000002" href="$channels_8c.html#a578b7986be91d7c73980dd7bf1deee8d" title="Closes the channel. Idempotent." alt="" coords="454,161,548,189"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="686,726,678,614,660,459,648,380,632,309,612,249,589,209,570,194,549,184,547,179,573,189,593,205,617,247,637,307,653,379,666,458,683,614,691,728"/>
+<area shape="rect" id="Node000004" href="$chan__patterns_8c.html#aa8b578190b11ca08a2278f3e35e0e248" title="Closes the hub: every subscriber queue is closed (after draining) and publishing is rejected...." alt="" coords="194,5,341,33"/>
+<area shape="poly" id="edge10_Node000001_Node000004" title=" " alt="" coords="686,726,679,604,662,433,649,345,633,264,613,198,589,151,565,125,536,102,505,82,471,66,403,43,343,30,340,25,405,38,473,61,507,78,539,97,568,121,594,148,618,196,638,263,654,344,667,432,684,604,691,728"/>
+<area shape="rect" id="Node000006" href="$chan__patterns_8c.html#a7a1ca0d4e1aee1a4e1c63ed6e88317b6" title="Removes a subscriber and destroys its queue (pending values are discarded)." alt="" coords="172,213,363,241"/>
+<area shape="poly" id="edge15_Node000001_Node000006" title=" " alt="" coords="686,727,678,623,662,481,649,410,633,346,613,295,589,261,562,241,532,226,499,217,465,211,397,209,338,215,334,211,397,204,465,206,500,211,534,221,565,236,593,257,618,292,638,345,654,409,667,480,683,622,691,728"/>
+<area shape="rect" id="Node000008" href="$chan__patterns_8c.html#ab82c70c3257d5158ea3fae16a3fde22f" title="Shuts down: closes the work channel, waits for workers to drain every queued item,..." alt="" coords="177,265,358,293"/>
+<area shape="poly" id="edge25_Node000001_Node000008" title=" " alt="" coords="685,727,676,631,659,502,646,438,630,380,612,334,589,304,560,284,528,270,493,261,457,257,387,258,327,267,324,263,386,253,458,251,494,256,530,265,563,279,593,300,616,331,635,378,651,437,664,501,682,630,690,728"/>
+<area shape="rect" id="Node000009" href="$channels_8c.html#a7f91c61b4ba20706c7d7f2552aa50442" title="Whether the channel has been closed." alt="" coords="442,313,561,341"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="684,727,672,642,652,531,624,425,608,383,589,356,576,345,562,338,561,333,579,341,593,352,612,381,629,423,657,530,677,641,689,728"/>
+<area shape="rect" id="Node000010" href="$channels_8c.html#a75830d645ed5a1f0fba594d421ff71e3" title="Number of values currently buffered." alt="" coords="462,365,541,393"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="688,726,685,662,671,576,659,530,642,486,619,444,590,408,567,393,542,385,540,380,569,388,593,404,623,441,647,484,664,529,677,575,690,661,693,728"/>
+<area shape="rect" id="Node000011" href="$chan__patterns_8c.html#a1b1db3d8bedd05f6166d2153c014ad96" title="Publishes a value to every active subscriber (one copy each)." alt="" coords="187,443,348,470"/>
+<area shape="poly" id="edge11_Node000001_Node000011" title=" " alt="" coords="685,727,677,679,661,619,633,559,613,532,590,509,573,499,549,491,487,477,349,462,347,458,488,472,550,486,575,495,593,505,617,529,637,556,666,617,682,678,690,728"/>
+<area shape="rect" id="Node000012" href="$chan__patterns_8c.html#a96c754ae9c11fb0f3be3bac185e708b1" title="A subscriber&#39;s receive queue, usable as a plain Channel*." alt="" coords="424,519,578,546"/>
+<area shape="poly" id="edge12_Node000001_Node000012" title=" " alt="" coords="680,727,669,690,651,645,624,600,590,561,572,549,571,544,593,557,629,597,655,643,674,689,686,728"/>
+<area shape="rect" id="Node000013" href="$chan__patterns_8c.html#ad997191d3a6949fa481bda0110363c2b" title="Registers a subscriber and returns its id." alt="" coords="414,571,589,598"/>
+<area shape="poly" id="edge13_Node000001_Node000013" title=" " alt="" coords="675,728,643,670,619,638,590,612,572,602,571,596,593,608,623,635,647,667,681,729"/>
+<area shape="rect" id="Node000014" href="$chan__patterns_8c.html#a1d1397a9aedd18092a6aaf8cfcdc8463" title="Number of currently active subscribers." alt="" coords="411,622,591,667"/>
+<area shape="poly" id="edge14_Node000001_Node000014" title=" " alt="" coords="661,733,629,707,590,681,568,670,567,665,593,677,632,703,666,732"/>
+<area shape="rect" id="Node000015" href="$channels_8c.html#ac8f26d4194018d7909208ab629cbb9e5" title="Receives with a bounded wait." alt="" coords="428,691,574,718"/>
+<area shape="poly" id="edge16_Node000001_Node000015" title=" " alt="" coords="622,739,555,722,554,716,627,737"/>
+<area shape="rect" id="Node000017" href="$channels_8c.html#abe12bf64752aa5b86f916f02df5fba72" title="Sends a value by copying value_size bytes from value." alt="" coords="456,743,546,770"/>
+<area shape="poly" id="edge18_Node000001_Node000017" title=" " alt="" coords="622,758,548,759,546,754,626,755"/>
+<area shape="rect" id="Node000018" href="$chan__patterns_8c.html#a3e73429e707a73fa9f4ac65c23235380" title="Submits a work item (copied by value). Never blocks." alt="" coords="186,767,348,794"/>
+<area shape="poly" id="edge26_Node000001_Node000018" title=" " alt="" coords="627,776,592,784,528,790,464,792,350,789,348,784,464,787,528,785,591,779,631,773"/>
+<area shape="rect" id="Node000019" href="$channels_8c.html#a54f780fa486a1940b85512ed0525116d" title="Non&#45;blocking receive." alt="" coords="445,844,557,872"/>
+<area shape="poly" id="edge20_Node000001_Node000019" title=" " alt="" coords="659,782,630,806,593,828,552,846,549,841,590,823,627,801,663,778"/>
+<area shape="rect" id="Node000021" href="$channels_8c.html#a739abada08d078ab7cd0295886eba272" title="Non&#45;blocking send." alt="" coords="444,417,559,445"/>
+<area shape="poly" id="edge22_Node000001_Node000021" title=" " alt="" coords="685,726,679,672,663,602,650,565,634,529,614,495,589,465,575,454,560,446,558,440,578,449,593,461,618,492,639,527,655,563,668,601,684,671,691,728"/>
+<area shape="rect" id="Node000022" href="$chan__patterns_8c.html#a4e9947e25449bc14341ff107f78820b9" title="Number of items submitted but not yet completed." alt="" coords="416,896,586,924"/>
+<area shape="poly" id="edge24_Node000001_Node000022" title=" " alt="" coords="677,782,643,836,620,863,593,885,569,898,566,893,590,881,616,859,639,833,674,786"/>
+<area shape="rect" id="Node000023" href="$filepath__win32_8c.html#aaaac11786b3c2e880ea8589ded8c6beb" title="Fills buf with n cryptographically random bytes. On Linux uses getrandom(2) (thread&#45;safe,..." alt="" coords="434,948,568,976"/>
+<area shape="poly" id="edge27_Node000001_Node000023" title=" " alt="" coords="683,783,671,821,652,862,626,902,593,937,571,950,567,946,590,933,622,899,648,859,666,819,680,788"/>
+<area shape="rect" id="Node000027" href="$map_8c.html#a0cb89d2bad8e93dca97c8c3f4f804224" title="Thread&#45;safe variant of map_get() that locks the whole operation." alt="" coords="444,1000,558,1028"/>
+<area shape="poly" id="edge32_Node000001_Node000027" title=" " alt="" coords="687,784,678,831,660,886,633,941,614,967,593,989,577,1000,559,1008,557,1003,574,996,590,985,610,963,628,938,655,884,673,830,684,788"/>
+<area shape="rect" id="Node000028" href="$map_8c.html#a56d3934832a71e462edccbf93feb43c5" title="Thread&#45;safe variant of map_remove() that locks the whole operation." alt="" coords="430,1052,572,1080"/>
+<area shape="poly" id="edge33_Node000001_Node000028" title=" " alt="" coords="689,783,684,840,668,908,655,944,639,979,618,1012,593,1041,574,1054,571,1050,590,1037,614,1009,634,977,650,942,663,907,678,839,687,788"/>
+<area shape="rect" id="Node000029" href="$map_8c.html#a4cf1c428edbb0680fc8ad2d1668af9df" title="Thread&#45;safe variant of map_set() that locks the whole operation." alt="" coords="445,1104,557,1132"/>
+<area shape="poly" id="edge34_Node000001_Node000029" title=" " alt="" coords="691,784,689,849,675,931,662,975,645,1018,622,1058,593,1093,577,1105,559,1113,557,1108,574,1100,589,1089,618,1055,640,1015,657,973,669,930,683,849,689,788"/>
+<area shape="rect" id="Node000030" href="$map__swiss_8c.html#a047c13020fe5509af145df1565bed6e3" title="Thread&#45;safe variant of swiss_get() that locks the whole operation." alt="" coords="441,1156,561,1184"/>
+<area shape="poly" id="edge35_Node000001_Node000030" title=" " alt="" coords="687,784,676,869,656,976,628,1078,612,1117,593,1145,579,1156,563,1164,561,1159,576,1152,589,1141,607,1115,623,1076,651,975,671,868,685,788"/>
+<area shape="rect" id="Node000031" href="$map__swiss_8c.html#a832ecb9cc94e6567b8ba9842932efd79" title="Thread&#45;safe variant of swiss_remove() that locks the whole operation." alt="" coords="426,1208,576,1236"/>
+<area shape="poly" id="edge36_Node000001_Node000031" title=" " alt="" coords="688,783,679,879,660,1001,631,1119,614,1165,593,1197,577,1210,574,1205,589,1193,609,1163,626,1117,654,1000,674,878,686,788"/>
+<area shape="rect" id="Node000032" href="$map__swiss_8c.html#ab7a2410d59f87bc15cdb3e9d4e797776" title="Thread&#45;safe variant of swiss_set() that locks the whole operation." alt="" coords="442,1260,561,1288"/>
+<area shape="poly" id="edge37_Node000001_Node000032" title=" " alt="" coords="689,783,681,888,663,1026,650,1096,634,1160,616,1213,593,1249,579,1261,562,1268,560,1263,576,1256,589,1245,611,1210,629,1158,645,1095,658,1026,676,887,686,788"/>
+<area shape="rect" id="Node000033" href="$threadpool_8c.html#a9d3ae515204c1f045e1572a7440f1479" title="Drain all pending tasks, stop all workers, and free the pool." alt="" coords="428,1336,575,1364"/>
+<area shape="poly" id="edge38_Node000001_Node000033" title=" " alt="" coords="689,784,680,897,662,1049,649,1127,633,1198,615,1258,593,1301,571,1323,545,1338,543,1333,568,1318,589,1298,610,1256,628,1197,643,1126,656,1048,675,896,686,788"/>
+<area shape="rect" id="Node000035" href="$threadpool_8c.html#abd1b1f200a182a6ee87054aa265585cf" title="Block until all currently submitted tasks have completed." alt="" coords="438,1412,564,1440"/>
+<area shape="poly" id="edge42_Node000001_Node000035" title=" " alt="" coords="690,783,683,910,666,1085,653,1175,637,1258,617,1327,594,1377,571,1399,545,1414,543,1409,568,1394,589,1374,612,1325,632,1257,648,1174,660,1084,678,910,687,788"/>
+<area shape="rect" id="Node000003" href="$chan__patterns_8c.html#a373a62d87fe6b40545bb85598cf5afa7" title="Merges count source channels into one destination channel." alt="" coords="217,57,318,85"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="463,154,417,127,362,100,320,85,317,80,364,95,419,122,468,152"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="472,152,362,48,336,36,334,31,364,44,477,150"/>
+<area shape="rect" id="Node000005" href="$chan__patterns_8c.html#ac7d571f3850e5b1007361287e694501d" title="Frees the hub and all subscriber queues." alt="" coords="198,109,337,137"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="437,163,334,140,332,135,441,160"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="437,191,335,215,331,211,441,187"/>
+<area shape="rect" id="Node000007" href="$chan__patterns_8c.html#a9129053474a38b1a4c6268f0cbc218db" title="Starts a worker pool: worker_count threads consuming from one shared work channel." alt="" coords="195,161,340,189"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="437,177,341,177,338,173,441,173"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="464,200,419,228,364,255,330,267,326,263,362,250,417,223,467,196"/>
+<area shape="rect" id="Node000016" href="$channels_8c.html#a6790c78d4124404ff5d44dce46dd1f71" title="Receives the next value into out, blocking until one arrives." alt="" coords="224,691,311,718"/>
+<area shape="poly" id="edge17_Node000015_Node000016" title=" " alt="" coords="411,706,313,707,310,702,415,703"/>
+<area shape="poly" id="edge19_Node000017_Node000018" title=" " alt="" coords="438,764,350,774,348,770,443,761"/>
+<area shape="rect" id="Node000020" href="$chan__patterns_8c.html#aa337face452cd5f7dec009bd997dec4f" title="Waits until one of count channels holds a value, then receives it." alt="" coords="218,844,316,872"/>
+<area shape="poly" id="edge21_Node000019_Node000020" title=" " alt="" coords="427,859,318,860,316,855,432,856"/>
+<area shape="poly" id="edge23_Node000021_Node000011" title=" " alt="" coords="426,441,349,450,346,446,430,437"/>
+<area shape="rect" id="Node000024" href="$filepath_8c.html#a3e4f2430fd482580cca3924f2da249ea" title="Generates a random NUL&#45;terminated name of len characters drawn from [A&#45;Za&#45;z0&#45;9] via fp_random_bytes()..." alt="" coords="200,948,335,976"/>
+<area shape="poly" id="edge28_Node000023_Node000024" title=" " alt="" coords="416,963,336,964,334,959,421,960"/>
+<area shape="rect" id="Node000025" href="$filepath_8c.html#a3511af86bb8f63da6e55c3e393349b12" title="Builds &quot;&lt;tempdir&gt;/&lt;random prefix&gt;XXXXXX&quot; and creates the directory via fp_create_tempdir()." alt="" coords="7,923,122,950"/>
+<area shape="poly" id="edge29_Node000024_Node000025" title=" " alt="" coords="182,953,124,946,122,941,187,950"/>
+<area shape="rect" id="Node000026" href="$filepath_8c.html#a8a7e59889c6bd2c87851dc91e65434bb" title="Builds &quot;&lt;tempdir&gt;/&lt;random prefix&gt;XXXXXX&quot; and creates the file via fp_create_tempfile() (mode 0600 on ..." alt="" coords="5,975,124,1002"/>
+<area shape="poly" id="edge30_Node000024_Node000026" title=" " alt="" coords="182,975,126,983,123,979,186,971"/>
+<area shape="poly" id="edge41_Node000033_Node000033" title=" " alt="" coords="532,1320,522,1317,501,1315,482,1317,471,1321,468,1327,473,1336,468,1334,463,1327,467,1318,480,1311,501,1309,524,1312,537,1321"/>
+<area shape="rect" id="Node000034" href="$threadpool_8c.html#a87dcbf4e1f2c693ff3252d0dc4608161" title="Create a new thread pool." alt="" coords="198,1336,337,1364"/>
+<area shape="poly" id="edge39_Node000033_Node000034" title=" " alt="" coords="410,1350,338,1352,337,1347,415,1349"/>
+<area shape="poly" id="edge40_Node000034_Node000034" title=" " alt="" coords="300,1321,290,1317,267,1315,246,1317,235,1321,232,1327,237,1336,232,1335,227,1327,231,1317,245,1311,267,1309,291,1312,306,1321"/>
+<area shape="poly" id="edge43_Node000035_Node000035" title=" " alt="" coords="532,1396,522,1393,501,1391,482,1393,471,1397,468,1403,473,1413,468,1410,463,1403,467,1394,480,1387,501,1385,524,1388,537,1397"/>
+</map>

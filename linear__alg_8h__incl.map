@@ -1,0 +1,38 @@
+<map id="include/linear_alg.h" name="include/linear_alg.h">
+<area shape="rect" id="Node000001" title="Linear algebra operations and utilities." alt="" coords="309,5,458,33"/>
+<area shape="rect" id="Node000002" href="$matrix_8h.html" title="Matrix operations and mathematical utilities." alt="" coords="161,81,238,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="348,35,247,77,245,73,352,32"/>
+<area shape="rect" id="Node000003" href="$vec_8h_source.html" title=" " alt="" coords="234,157,290,184"/>
+<area shape="poly" id="edge18_Node000001_Node000003" title=" " alt="" coords="375,32,284,146,280,142,371,35"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="5,308,87,336"/>
+<area shape="poly" id="edge19_Node000001_Node000008" title=" " alt="" coords="307,33,231,53,189,66,150,83,97,114,55,158,34,184,21,206,15,229,18,259,32,294,27,295,13,261,9,229,16,204,30,181,51,155,94,110,147,79,187,61,229,48,311,30"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="328,308,398,336"/>
+<area shape="poly" id="edge21_Node000001_Node000009" title=" " alt="" coords="385,32,368,294,363,292,380,35"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="440,308,510,336"/>
+<area shape="poly" id="edge23_Node000001_Node000010" title=" " alt="" coords="389,32,470,293,464,293,385,35"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="573,81,647,109"/>
+<area shape="poly" id="edge20_Node000001_Node000012" title=" " alt="" coords="424,31,561,76,556,78,424,36"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="671,81,741,109"/>
+<area shape="poly" id="edge22_Node000001_Node000013" title=" " alt="" coords="447,31,659,79,654,81,447,36"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="211,107,244,145,238,145,210,112"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="37,232,103,260"/>
+<area shape="poly" id="edge16_Node000002_Node000004" title=" " alt="" coords="183,111,137,158,89,221,85,218,133,155,186,107"/>
+<area shape="poly" id="edge15_Node000002_Node000008" title=" " alt="" coords="166,111,133,130,92,157,55,191,39,211,27,233,23,248,24,263,34,294,28,294,19,264,18,248,22,231,35,209,51,188,89,153,130,126,169,107"/>
+<area shape="poly" id="edge17_Node000002_Node000010" title=" " alt="" coords="225,107,304,154,348,190,390,228,456,297,451,296,387,232,345,194,300,159,224,112"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="147,157,209,184"/>
+<area shape="poly" id="edge14_Node000002_Node000011" title=" " alt="" coords="197,107,188,143,184,141,194,111"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="232,185,118,229,116,225,235,181"/>
+<area shape="rect" id="Node000005" href="$simd_8h.html" title="Portable Single Instruction Multiple Data (SIMD) Intrinsics Wrapper." alt="" coords="229,232,295,260"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="264,183,264,218,260,215,260,187"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="147,308,214,336"/>
+<area shape="poly" id="edge10_Node000003_Node000007" title=" " alt="" coords="253,183,220,234,192,295,188,292,216,231,249,186"/>
+<area shape="poly" id="edge11_Node000003_Node000008" title=" " alt="" coords="245,187,79,301,76,297,242,183"/>
+<area shape="poly" id="edge12_Node000003_Node000009" title=" " alt="" coords="273,182,310,231,350,296,345,294,305,234,271,187"/>
+<area shape="poly" id="edge13_Node000003_Node000010" title=" " alt="" coords="282,182,447,298,442,300,280,187"/>
+<area shape="rect" id="Node000006" href="$align_8h.html" title="Memory alignment utilities and macros for cross&#45;platform alignment." alt="" coords="239,308,304,336"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="265,259,270,294,265,291,262,263"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="250,260,208,300,205,295,245,262"/>
+<area shape="poly" id="edge7_Node000005_Node000008" title=" " alt="" coords="230,261,100,305,98,300,228,256"/>
+<area shape="poly" id="edge8_Node000005_Node000009" title=" " alt="" coords="281,258,336,299,330,299,279,263"/>
+<area shape="poly" id="edge9_Node000005_Node000010" title=" " alt="" coords="296,256,428,303,423,304,295,262"/>
+</map>

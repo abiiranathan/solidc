@@ -1,0 +1,12 @@
+<map id="csv_reader_new" name="csv_reader_new">
+<area shape="rect" id="Node000001" title="Create a new CSV reader associated with a filename." alt="" coords="5,56,132,84"/>
+<area shape="poly" id="edge5_Node000001_Node000001" title=" " alt="" coords="39,56,35,47,39,38,50,31,69,29,88,32,100,40,95,41,86,37,68,35,52,37,43,41,40,47,45,55"/>
+<area shape="rect" id="Node000002" href="$arena_8c.html#aa66f5af4670bea6d9fa116e9c9c2ff47" title="Allocates and initialises a heap&#45;backed Arena, claiming the per&#45;thread TLS buffer as the first block ..." alt="" coords="180,29,286,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="131,57,167,53,162,55,132,62"/>
+<area shape="rect" id="Node000004" href="$flags_8c.html#ad718190515dbedaeb705010c349ef2f6" title="Write a name for use inside a Bash double&#45;quoted string, e.g. local flags=&quot;&#45;&#45;name &#45;&#45;name2&quot;." alt="" coords="202,81,264,109"/>
+<area shape="poly" id="edge6_Node000001_Node000004" title=" " alt="" coords="132,77,190,88,184,89,132,82"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="207,28,203,20,206,11,217,5,233,3,250,5,261,14,255,13,248,10,233,8,218,10,210,14,208,20,212,30"/>
+<area shape="rect" id="Node000003" href="$arena_8c.html#a5f6120fa51ed08134d1c223543cc4b31" title="Initialises a using caller&#45;provided storage as its first block (no heap allocation,..." alt="" coords="334,29,420,57"/>
+<area shape="poly" id="edge3_Node000002_Node000003" title=" " alt="" coords="286,41,321,43,316,44,287,46"/>
+<area shape="poly" id="edge4_Node000003_Node000003" title=" " alt="" coords="351,28,347,20,351,11,361,5,377,3,394,5,405,14,400,13,392,10,377,8,363,10,355,14,353,20,356,30"/>
+</map>

@@ -1,0 +1,17 @@
+<map id="include/str_slice.h" name="include/str_slice.h">
+<area shape="rect" id="Node000001" title="Non&#45;owning string views with O(1) slicing and allocation&#45;free parsing." alt="" coords="269,5,407,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,81,76,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="283,36,91,83,90,78,281,31"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="100,81,181,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="305,33,191,78,189,73,300,34"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="205,81,278,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="323,33,272,74,270,69,318,34"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="303,81,373,109"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="340,32,340,67,336,64,336,35"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="397,81,462,109"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="355,31,405,72,399,71,353,36"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="487,81,556,109"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="371,31,478,75,472,75,370,36"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="580,81,650,109"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="389,31,568,80,562,80,388,36"/>
+</map>

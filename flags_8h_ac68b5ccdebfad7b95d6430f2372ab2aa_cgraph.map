@@ -1,0 +1,12 @@
+<map id="flag_parser_new" name="flag_parser_new">
+<area shape="rect" id="Node000001" title="Create a new flag parser." alt="" coords="5,68,133,96"/>
+<area shape="rect" id="Node000002" href="$arena_8c.html#aa66f5af4670bea6d9fa116e9c9c2ff47" title="Allocates and initialises a heap&#45;backed Arena, claiming the per&#45;thread TLS buffer as the first block ..." alt="" coords="185,29,291,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="131,65,172,58,167,60,133,70"/>
+<area shape="rect" id="Node000004" href="$arena_8c.html#a4080ee61ac1a0f9e510cb22e1caefbca" title="Releases all arena resources: overflow blocks are offered to the thread&#45;local recycle bin,..." alt="" coords="181,105,295,133"/>
+<area shape="poly" id="edge5_Node000001_Node000004" title=" " alt="" coords="133,93,168,103,163,103,133,99"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="211,28,207,20,211,11,221,5,238,3,255,5,266,14,261,13,254,10,238,8,223,10,215,14,213,20,216,30"/>
+<area shape="rect" id="Node000003" href="$arena_8c.html#a5f6120fa51ed08134d1c223543cc4b31" title="Initialises a using caller&#45;provided storage as its first block (no heap allocation,..." alt="" coords="343,29,429,57"/>
+<area shape="poly" id="edge3_Node000002_Node000003" title=" " alt="" coords="291,41,330,43,325,44,292,46"/>
+<area shape="poly" id="edge4_Node000003_Node000003" title=" " alt="" coords="360,28,356,20,359,11,369,5,386,3,404,5,415,14,409,13,402,10,386,8,371,10,363,14,361,20,365,30"/>
+<area shape="poly" id="edge6_Node000004_Node000004" title=" " alt="" coords="212,104,207,96,211,87,221,81,238,79,255,81,266,90,261,89,254,86,238,84,223,86,215,90,213,96,216,106"/>
+</map>

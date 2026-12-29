@@ -1,0 +1,28 @@
+<map id="include/matrix.h" name="include/matrix.h">
+<area shape="rect" id="Node000001" title="Matrix operations and mathematical utilities." alt="" coords="150,5,278,33"/>
+<area shape="rect" id="Node000002" href="$vec_8h_source.html" title=" " alt="" coords="186,81,242,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="215,31,217,66,211,64,213,36"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="25,157,91,184"/>
+<area shape="poly" id="edge15_Node000001_Node000003" title=" " alt="" coords="202,36,85,147,81,144,200,31"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="5,232,87,260"/>
+<area shape="poly" id="edge14_Node000001_Node000007" title=" " alt="" coords="173,35,136,54,90,80,48,115,31,135,16,158,13,173,14,188,29,219,23,220,9,190,7,172,12,156,26,132,44,111,87,76,133,49,177,32"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="387,232,457,260"/>
+<area shape="poly" id="edge16_Node000001_Node000009" title=" " alt="" coords="230,31,290,84,360,155,408,220,403,219,356,158,286,87,229,36"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="459,81,521,109"/>
+<area shape="poly" id="edge13_Node000001_Node000010" title=" " alt="" coords="263,31,446,80,441,83,263,36"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="185,111,101,152,98,147,188,107"/>
+<area shape="rect" id="Node000004" href="$simd_8h.html" title="Portable Single Instruction Multiple Data (SIMD) Intrinsics Wrapper." alt="" coords="217,157,283,184"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="221,107,239,143,234,142,219,112"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="111,232,178,260"/>
+<area shape="poly" id="edge9_Node000002_Node000006" title=" " alt="" coords="211,108,159,220,155,217,206,110"/>
+<area shape="poly" id="edge10_Node000002_Node000007" title=" " alt="" coords="202,111,74,224,71,220,198,107"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="292,232,362,260"/>
+<area shape="poly" id="edge11_Node000002_Node000008" title=" " alt="" coords="239,107,270,127,297,155,314,186,324,218,319,216,309,188,293,158,266,131,238,112"/>
+<area shape="poly" id="edge12_Node000002_Node000009" title=" " alt="" coords="241,106,281,128,324,154,365,187,401,222,396,221,362,191,320,159,279,132,240,112"/>
+<area shape="rect" id="Node000005" href="$align_8h.html" title="Memory alignment utilities and macros for cross&#45;platform alignment." alt="" coords="203,232,268,260"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="249,183,243,219,239,215,245,187"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="234,184,177,226,174,221,229,186"/>
+<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="218,186,98,229,96,224,216,181"/>
+<area shape="poly" id="edge7_Node000004_Node000008" title=" " alt="" coords="265,182,305,222,300,221,263,187"/>
+<area shape="poly" id="edge8_Node000004_Node000009" title=" " alt="" coords="281,182,380,226,375,226,280,187"/>
+</map>

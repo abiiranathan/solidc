@@ -1,0 +1,5 @@
+<map id="Ray" name="Ray">
+<area shape="rect" id="Node000001" title="Ray defined by an origin and a direction vector." alt="" coords="8,128,55,156"/>
+<area shape="rect" id="Node000002" href="$structVec3.html" title="3D vector storage type (12 bytes, unaligned)." alt="" coords="5,5,58,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="34,48,34,128,29,127,29,49"/>
+</map>

@@ -1,0 +1,8 @@
+<map id="swiss_destroy" name="swiss_destroy">
+<area shape="rect" id="Node000001" title="Destroys a Swiss map and releases its storage." alt="" coords="5,29,119,57"/>
+<area shape="rect" id="Node000002" href="$lock_8c.html#abe7ed51e69cbe867fd0bc31e20d26b11" title=" " alt="" coords="167,29,248,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="119,41,154,43,148,43,119,46"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="186,28,182,20,185,11,194,5,207,3,222,5,231,14,225,13,220,10,207,8,196,10,189,14,188,20,190,30"/>
+<area shape="rect" id="Node000003" href="$flags_8c.html#ad718190515dbedaeb705010c349ef2f6" title="Write a name for use inside a Bash double&#45;quoted string, e.g. local flags=&quot;&#45;&#45;name &#45;&#45;name2&quot;." alt="" coords="296,29,357,57"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="248,41,283,43,277,43,248,46"/>
+</map>

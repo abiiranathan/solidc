@@ -1,0 +1,5 @@
+<map id="AABB" name="AABB">
+<area shape="rect" id="Node000001" title="Axis&#45;aligned bounding box defined by minimum and maximum corners." alt="" coords="5,128,63,156"/>
+<area shape="rect" id="Node000002" href="$structVec3.html" title="3D vector storage type (12 bytes, unaligned)." alt="" coords="8,5,60,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="37,48,37,128,31,127,31,49"/>
+</map>

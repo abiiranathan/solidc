@@ -1,0 +1,7 @@
+<map id="socket_family" name="socket_family">
+<area shape="rect" id="Node000001" title="Returns the socket address family." alt="" coords="5,29,118,57"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="31,29,26,20,30,11,42,5,62,3,82,5,95,14,89,14,81,10,61,8,44,10,34,15,32,20,36,29"/>
+<area shape="rect" id="Node000002" href="$socket_8c.html#ac3b59ee7aeef07f6a511eff27fbe4c85" title="Reads a socket option." alt="" coords="166,29,305,57"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="118,41,153,43,147,43,118,46"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="205,28,200,20,204,11,216,5,235,3,256,5,269,14,263,14,254,10,235,8,218,10,208,15,205,20,210,30"/>
+</map>

@@ -1,0 +1,9 @@
+<map id="fp_strlcpy" name="fp_strlcpy">
+<area shape="rect" id="Node000001" title="Bounds&#45;safe string copy used across the filepath module: copies src into dst, always NUL&#45;terminates,..." alt="" coords="235,57,320,85"/>
+<area shape="rect" id="Node000002" href="$filepath_8c.html#af93f98e689ba719837503222b98e19aa" title="Buffer variant of filepath_expanduser(): writes the expanded (or verbatim) path into expanded,..." alt="" coords="5,5,187,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="217,56,146,36,147,31,222,54"/>
+<area shape="rect" id="Node000003" href="$filepath_8c.html#a3511af86bb8f63da6e55c3e393349b12" title="Builds &quot;&lt;tempdir&gt;/&lt;random prefix&gt;XXXXXX&quot; and creates the directory via fp_create_tempdir()." alt="" coords="38,57,154,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="216,72,154,74,154,69,221,70"/>
+<area shape="rect" id="Node000004" href="$filepath_8c.html#a8a7e59889c6bd2c87851dc91e65434bb" title="Builds &quot;&lt;tempdir&gt;/&lt;random prefix&gt;XXXXXX&quot; and creates the file via fp_create_tempfile() (mode 0600 on ..." alt="" coords="37,109,155,137"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="222,87,147,111,146,106,217,88"/>
+</map>

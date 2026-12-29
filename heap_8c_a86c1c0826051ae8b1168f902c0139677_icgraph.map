@@ -1,0 +1,9 @@
+<map id="heap_create_ex" name="heap_create_ex">
+<area shape="rect" id="Node000001" title="Creates an empty heap with explicit capacity and ordering." alt="" coords="193,57,317,85"/>
+<area shape="rect" id="Node000002" href="$heap_8c.html#a9432b350966666d1240726b083031591" title="Creates an empty min&#45;heap." alt="" coords="24,5,126,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="187,54,125,36,125,31,192,51"/>
+<area shape="rect" id="Node000003" href="$heap_8c.html#ab3ac06d365984882205a4b921191d815" title="Builds a heap from an existing array in O(n) time." alt="" coords="5,57,145,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="174,72,145,74,145,69,179,70"/>
+<area shape="rect" id="Node000004" href="$heap_8c.html#ab2c819a389a696b3d6bb863db169afda" title="Creates a max&#45;heap." alt="" coords="6,109,144,137"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="192,89,126,111,125,106,187,90"/>
+</map>

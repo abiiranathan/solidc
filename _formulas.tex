@@ -1,0 +1,176 @@
+\documentclass{article}
+\usepackage{iftex}
+\usepackage{ifthen}
+\usepackage{epsfig}
+\usepackage[utf8]{inputenc}
+\usepackage{xcolor}
+\ifPDFTeX
+\usepackage{newunicodechar}
+  \makeatletter
+    \def\doxynewunicodechar#1#2{%
+    \@tempswafalse
+    \edef\nuc@tempa{\detokenize{#1}}%
+    \if\relax\nuc@tempa\relax
+      \nuc@emptyargerr
+    \else
+      \edef\@tempb{\expandafter\@car\nuc@tempa\@nil}%
+      \nuc@check
+      \if@tempswa
+        \@namedef{u8:\nuc@tempa}{#2}%
+      \fi
+    \fi
+  }
+  \makeatother
+  \doxynewunicodechar{⁻}{${}^{-}$}% Superscript minus
+  \doxynewunicodechar{²}{${}^{2}$}% Superscript two
+  \doxynewunicodechar{³}{${}^{3}$}% Superscript three
+
+\fi
+\pagestyle{empty}
+\begin{document}
+$ A = U\Sigma V^T $
+\pagebreak
+
+$ A^+ = V\Sigma^+ U^T $
+\pagebreak
+
+$ \langle A,B\rangle_F = \mathrm{tr}(A^T B) $
+\pagebreak
+
+$ \sqrt{\sum |x_i|^2} $
+\pagebreak
+
+$ \sum |x_i| $
+\pagebreak
+
+$ \max |x_i| $
+\pagebreak
+
+$ z = (x-\mu)/\sigma $
+\pagebreak
+
+$ z_{rc} = (x_{rc} - \mu_c) / \sigma_c $
+\pagebreak
+
+$ x = z \cdot \sigma + \mu $
+\pagebreak
+
+$ x^p $
+\pagebreak
+
+$ P A = L U $
+\pagebreak
+
+$ L X = B $
+\pagebreak
+
+$ U X = B $
+\pagebreak
+
+$ A X = B $
+\pagebreak
+
+$ A = L L^T $
+\pagebreak
+
+$ L_{ij} = (A_{ij} - \sum_{k<j} L_{ik}L_{jk}) / L_{jj} $
+\pagebreak
+
+$ L_{ii} = \sqrt{A_{ii} - \sum_{k<i} L_{ik}^2} $
+\pagebreak
+
+$ A = Q R $
+\pagebreak
+
+$ \sigma_{max}/\sigma_{min} $
+\pagebreak
+
+$ X^T X $
+\pagebreak
+
+$ a b^T $
+\pagebreak
+
+$ 0.5x(1+\tanh(\sqrt{2/\pi}(x+0.044715x^3))) $
+\pagebreak
+
+$ 0.5(1+\tanh u) + 0.5x(1-\tanh^2 u)\,c(1+3kx^2) $
+\pagebreak
+
+$ x\cdot\sigma(x) $
+\pagebreak
+
+$ \mathrm{swish}'(x) = s + x s (1-s) $
+\pagebreak
+
+$ \ln(1+e^x) $
+\pagebreak
+
+$ \sigma(x) $
+\pagebreak
+
+$ \log\mathrm{softmax}(z)_i = z_i - m - \log\sum_j e^{z_j-m} $
+\pagebreak
+
+$ \frac{1}{N}\sum |a_i-b_i| $
+\pagebreak
+
+$ -\frac{1}{N}\sum [y\ln p + (1-y)\ln(1-p)] $
+\pagebreak
+
+$ \partial L/\partial z = (\mathrm{softmax}(z)-\mathrm{onehot})/N $
+\pagebreak
+
+$ \mathrm{out} = \lfloor(\mathrm{in}+2p-k)/s\rfloor+1 $
+\pagebreak
+
+$ \langle \mathrm{im2col}(X),W\rangle = \langle X,\mathrm{col2im}(W)\rangle $
+\pagebreak
+
+$ t = n\cdot(p-o) / (n\cdot d) $
+\pagebreak
+
+$ |o+td-c|^2=r^2 $
+\pagebreak
+
+$ \|m\|_F = \sqrt{\sum_{i,j} m_{ij}^2} $
+\pagebreak
+
+$ \begin{bmatrix}\cos\theta&-\sin\theta&0\\\sin\theta&\cos\theta&0\\0&0&1\end{bmatrix} $
+\pagebreak
+
+$ R = I\cos\theta + [a]_\times\sin\theta + aa^T(1-\cos\theta) $
+\pagebreak
+
+$ M=\begin{bmatrix}A&t\\0&1\end{bmatrix} $
+\pagebreak
+
+$ M^{-1}=\begin{bmatrix}A^{-1}&-A^{-1}t\\0&1\end{bmatrix} $
+\pagebreak
+
+$ \theta = 2\arccos(\mathrm{clamp}(w,-1,1)) $
+\pagebreak
+
+$ 2\arccos(|\langle a,b\rangle|) $
+\pagebreak
+
+$ q^{-1} = \bar{q} / \|q\|^2 $
+\pagebreak
+
+$ \exp(q) = e^w\left(\cos|v| + \frac{v}{|v|}\sin|v|\right) $
+\pagebreak
+
+$ v' = v\cos\theta + (a\times v)\sin\theta + a(a\cdot v)(1-\cos\theta) $
+\pagebreak
+
+$ \mathrm{slerp}(a,b,t) = a\frac{\sin((1-t)\theta)}{\sin\theta}
++ b\frac{\sin(t\theta)}{\sin\theta} $
+\pagebreak
+
+$ \theta = \arccos(a\cdot b) $
+\pagebreak
+
+$ s = t^2(3 - 2t) $
+\pagebreak
+
+\end{document}

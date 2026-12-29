@@ -1,0 +1,5 @@
+<map id="FMatScaler" name="FMatScaler">
+<area shape="rect" id="Node000001" title="Per&#45;feature standardization model: ." alt="" coords="5,128,100,156"/>
+<area shape="rect" id="Node000002" href="$structFMat.html" title="Dynamically allocated dense float matrix in row&#45;major order." alt="" coords="25,5,80,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="55,48,55,128,50,127,50,50"/>
+</map>
